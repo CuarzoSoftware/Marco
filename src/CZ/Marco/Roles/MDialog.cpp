@@ -3,6 +3,7 @@
 #include <CZ/Core/Events/CZCloseEvent.h>
 #include <CZ/Core/Events/CZLayoutEvent.h>
 #include <algorithm>
+#include <unistd.h>
 
 using namespace CZ;
 

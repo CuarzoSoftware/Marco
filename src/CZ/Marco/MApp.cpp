@@ -27,6 +27,7 @@
 #include <sys/mman.h>
 #include <assert.h>
 #include <sys/poll.h>
+#include <unistd.h>
 
 using namespace CZ;
 

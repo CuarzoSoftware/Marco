@@ -6,6 +6,7 @@
 #include <CZ/Core/CZKeymap.h>
 #include <CZ/Core/CZCore.h>
 #include <CZ/AK/AKApp.h>
+#include <unistd.h>
 
 using namespace CZ;
 
