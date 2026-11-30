@@ -9,6 +9,7 @@
 #include <vector>
 #include <CZ/Marco/Protocols/XdgShell/xdg-shell-client.h>
 #include <CZ/Marco/Protocols/XdgDecoration/xdg-decoration-unstable-v1-client.h>
+#include <CZ/Marco/Protocols/XdgForeign/xdg-foreign-unstable-v2-client.h>
 
 class CZ::MToplevel::Imp
 {
@@ -35,6 +36,13 @@ public:
     DecorationMode pendingDecorationMode { ClientSide };
 
     CZWeak<MToplevel> parentToplevel;
+
+    // Another app's window as the parent (see setForeignParent())
+    std::string foreignParentHandle;
+    zxdg_imported_v2 *imported { nullptr };
+    void destroyImported() noexcept;
+    static inline zxdg_imported_v2_listener importedListener;
+    static void zxdg_imported_destroyed(void *data, zxdg_imported_v2 *imported);
     // The default shadow decorations installed by MToplevel; nulls itself if the app replaces them.
     CZWeak<MShadowDecorations> shadow;
     std::unordered_set<MToplevel*> childToplevels;

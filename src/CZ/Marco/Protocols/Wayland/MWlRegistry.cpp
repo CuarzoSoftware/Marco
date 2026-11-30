@@ -12,6 +12,7 @@
 #include <CZ/Marco/Protocols/WlrLayerShell/wlr-layer-shell-unstable-v1-client.h>
 #include <CZ/Marco/Protocols/CursorShape/cursor-shape-v1-client.h>
 #include <CZ/Marco/Protocols/XdgActivation/xdg-activation-v1-client.h>
+#include <CZ/Marco/Protocols/XdgForeign/xdg-foreign-unstable-v2-client.h>
 #include <CZ/Marco/Protocols/ImageCapture/ext-image-capture-source-v1-client.h>
 #include <CZ/Marco/Protocols/ImageCapture/ext-foreign-toplevel-list-v1-client.h>
 #include <CZ/Marco/Extensions/MForeignToplevel.h>
@@ -136,6 +137,10 @@ void MWlRegistry::global(void *data, wl_registry *registry, UInt32 name, const c
     else if (!wl.activation && strcmp(interface, xdg_activation_v1_interface.name) == 0)
     {
         wl.activation.set(wl_registry_bind(registry, name, &xdg_activation_v1_interface, 1), name);
+    }
+    else if (!wl.importer && strcmp(interface, zxdg_importer_v2_interface.name) == 0)
+    {
+        wl.importer.set(wl_registry_bind(registry, name, &zxdg_importer_v2_interface, 1), name);
     }
     else if (app->m_options.extensions.has(MForeignToplevelManagerExt) && !wl.foreignToplevelManager && strcmp(interface, zwlr_foreign_toplevel_manager_v1_interface.name) == 0)
     {

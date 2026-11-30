@@ -60,7 +60,7 @@ MToplevel::MToplevel() noexcept : MSurface(Role::Toplevel)
             }
         }
 
-        if (parentToplevel())
+        if (parentToplevel() || imp()->imported)
         {
             MSurface::imp()->flags.add(MSurface::Imp::PendingParent | MSurface::Imp::ForceUpdate);
             update();
@@ -86,6 +86,7 @@ MToplevel::~MToplevel() noexcept
     }
 
     setParentToplevel(nullptr);
+    imp()->destroyImported();
 
     if (imp()->xdgDecoration)
     {
@@ -431,6 +432,36 @@ bool MToplevel::setParentToplevel(MToplevel *parent) noexcept
 MToplevel *MToplevel::parentToplevel() const noexcept
 {
     return imp()->parentToplevel;
+}
+
+bool MToplevel::setForeignParent(const std::string &handle) noexcept
+{
+    if (handle == imp()->foreignParentHandle)
+        return true;
+
+    auto app { MApp::Get() };
+
+    if (!handle.empty() && !app->wl.importer)
+        return false;
+
+    // Destroying the import ends the previous relationship (if any)
+    imp()->destroyImported();
+
+    if (!handle.empty())
+    {
+        imp()->foreignParentHandle = handle;
+        imp()->imported = zxdg_importer_v2_import_toplevel(app->wl.importer, handle.c_str());
+        zxdg_imported_v2_add_listener(imp()->imported, &Imp::importedListener, this);
+    }
+
+    MSurface::imp()->flags.add(MSurface::Imp::PendingParent);
+    update();
+    return true;
+}
+
+const std::string &MToplevel::foreignParent() const noexcept
+{
+    return imp()->foreignParentHandle;
 }
 
 const std::unordered_set<CZ::MToplevel *> &MToplevel::childToplevels() const noexcept

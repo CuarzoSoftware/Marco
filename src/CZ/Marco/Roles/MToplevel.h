@@ -335,6 +335,23 @@ public:
     MToplevel *parentToplevel() const noexcept;
 
     /**
+     * @brief Makes a window of another app the parent of this one (xdg-foreign v2).
+     *
+     * @p handle is what that app got exporting its window (zxdg_exported_v2), e.g. the
+     * `wayland:<handle>` parent window of a portal request (a file chooser over the app that opened
+     * it). Like with setParentToplevel(), the compositor keeps this window over that one.
+     *
+     * A parent set with setParentToplevel() takes precedence. The relationship ends if the other
+     * app's window goes away (foreignParent() becomes empty), or passing an empty @p handle.
+     *
+     * @return `false` if the compositor doesn't support xdg-foreign v2 (nothing changes).
+     */
+    bool setForeignParent(const std::string &handle) noexcept;
+
+    /** @brief The handle given to setForeignParent() while it's valid (empty: none). */
+    const std::string &foreignParent() const noexcept;
+
+    /**
      * @brief Retrieves the set of child toplevel windows associated with the current window.
      *
      * This function returns a collection of all toplevel windows that are children of

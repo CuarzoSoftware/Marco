@@ -106,6 +106,7 @@ public:
         MProxy<wp_cursor_shape_manager_v1> cursorShapeManager; ///< cursor-shape-v1 (required).
         MProxy<wp_cursor_shape_device_v1> cursorShapePointer; ///< The cursor shape device of pointer.
         MProxy<xdg_activation_v1> activation; ///< xdg-activation (MToplevel::activate()).
+        MProxy<zxdg_importer_v2> importer; ///< xdg-foreign v2 (MToplevel::setForeignParent()).
     };
 
     /**

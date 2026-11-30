@@ -21,6 +21,25 @@ MToplevel::Imp::Imp(MToplevel &obj) noexcept : obj(obj)
     xdgToplevelListener.close = xdg_toplevel_close;
     xdgToplevelListener.wm_capabilities = xdg_toplevel_wm_capabilities;
     xdgDecorationListener.configure = xdg_decoration_configure;
+    importedListener.destroyed = zxdg_imported_destroyed;
+}
+
+void MToplevel::Imp::destroyImported() noexcept
+{
+    foreignParentHandle.clear();
+
+    if (imported)
+    {
+        zxdg_imported_v2_destroy(imported);
+        imported = nullptr;
+    }
+}
+
+void MToplevel::Imp::zxdg_imported_destroyed(void *data, zxdg_imported_v2 */*imported*/)
+{
+    // The handle is invalid or the other app's window is gone
+    auto &role { *static_cast<MToplevel*>(data) };
+    role.imp()->destroyImported();
 }
 
 void MToplevel::Imp::applyPendingParent() noexcept
@@ -29,6 +48,14 @@ void MToplevel::Imp::applyPendingParent() noexcept
         return;
 
     obj.MSurface::imp()->flags.remove(MSurface::Imp::PendingParent);
+
+    // Another app's window (see setForeignParent()), unless there's a parent of this app
+    if (!parentToplevel && imported && obj.wlSurface())
+    {
+        zxdg_imported_v2_set_parent_of(imported, obj.wlSurface());
+        return;
+    }
+
     xdg_toplevel_set_parent(xdgToplevel, parentToplevel ? parentToplevel->imp()->xdgToplevel : nullptr);
 }
 

@@ -10,13 +10,15 @@
 #include <CZ/Ream/WL/RWLSwapchain.h>
 #include <CZ/Ream/RImage.h>
 #include <CZ/AK/Events/AKVibrancyEvent.h>
+#include <CZ/AK/AKTheme.h>
 
 #include <CZ/Marco/Protocols/LvrSvgPath/lvr-svg-path-client.h>
 #include <CZ/skia/utils/SkParsePath.h>
 
 using namespace CZ;
 
-MSurface::MSurface(Role role) noexcept : CZ::AKSolidColor(SK_ColorWHITE)
+// The window background of its color scheme (white, dark gray) unless setColor() says otherwise
+MSurface::MSurface(Role role) noexcept : CZ::AKSolidColor(AKTheme::WindowBackground)
 {
     auto app { MApp::Get() };
     userCaps.add(UCWindowMove);

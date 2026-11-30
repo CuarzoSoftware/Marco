@@ -63,6 +63,7 @@ namespace CZ
  * ### UI Structure
  *
  * Each MSurface is an AKSolidColor node that represents the central node of the surface.
+ * Its color is AKTheme::WindowBackground (it follows the color scheme) until setColor() is called.
  * From the data perspective, the MSurface class contains the following members:
  * - `AKScene` (accessible via `scene()`)
  * - `AKTarget` (accessible via `target()`)

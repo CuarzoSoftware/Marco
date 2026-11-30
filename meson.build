@@ -37,11 +37,10 @@ cz_core_dep         = dependency('cz-core', fallback:['cz-core', 'cz_core_dep'])
 cz_skia_dep         = dependency('cz-skia', fallback:['cz-skia', 'cz_skia_dep'], include_type: 'system')
 cz_ream_dep         = dependency('cz-ream', fallback:['cz-ream', 'cz_ream_dep'])
 cz_kay_dep          = dependency('cz-kay', fallback:['cz-kay', 'cz_kay_dep'])
-cz_xdgkit_dep       = dependency('cz-xdgkit', fallback:['cz-xdgkit', 'cz_xdgkit_dep'])
 wayland_client_dep  = dependency('wayland-client')
 wayland_cursor_dep  = dependency('wayland-cursor')
 xkbcommon_dep       = dependency('xkbcommon')
-yoga_dep            = dependency('yoga', modules: ['yoga::yogacore'])
+yoga_dep            = dependency('cz-yoga', fallback:['cz-yoga', 'cz_yoga_dep'])
 
 deps = [
   cz_core_dep,
@@ -81,6 +80,7 @@ header_dirs = [
   ['./src/CZ/Marco/Protocols/WlrOutputManagement', 'Protocols/WlrOutputManagement'],
   ['./src/CZ/Marco/Protocols/XdgOutput', 'Protocols/XdgOutput'],
   ['./src/CZ/Marco/Protocols/XdgActivation', 'Protocols/XdgActivation'],
+  ['./src/CZ/Marco/Protocols/XdgForeign', 'Protocols/XdgForeign'],
 ]
 
 foreach header_dir : header_dirs
@@ -118,6 +118,9 @@ pkg.generate(
 # -------------- EXAMPLES --------------
 
 if get_option('build_examples')
+    # Only the examples use XDGKit
+    cz_xdgkit_dep = dependency('cz-xdgkit', fallback:['cz-xdgkit', 'cz_xdgkit_dep'])
+
     subdir('src/examples/cz-marco-toplevel')
 #    subdir('src/examples/cz-marco-toplevel-custom-csd')
     subdir('src/examples/cz-marco-subsurfaces')
