@@ -2,6 +2,7 @@
 #include <CZ/Marco/MApp.h>
 #include <CZ/Marco/MTheme.h>
 #include <CZ/Marco/Roles/MSubsurface.h>
+#include <CZ/Marco/Private/MSubsurfacePrivate.h>
 #include <CZ/Marco/Nodes/MVibrancyView.h>
 #include <CZ/Marco/MLog.h>
 #include <CZ/Core/Utils/CZRegionUtils.h>
@@ -639,6 +640,11 @@ void MSurface::PresentImage(MSurface &window, const RSwapchainImage &ssImage, Sk
     }
 }
 
+SkIRect MSurface::decorationMargins() const noexcept
+{
+    return imp()->decorationMargins;
+}
+
 void MSurface::syncDecorationsMargins() noexcept
 {
     SkIRect m { 0, 0, 0, 0 };
@@ -657,6 +663,16 @@ void MSurface::syncDecorationsMargins() noexcept
     layout().setMargin(YGEdgeTop, m.fTop);
     layout().setMargin(YGEdgeRight, m.fRight);
     layout().setMargin(YGEdgeBottom, m.fBottom);
+
+    // Subsurfaces placed relative to the content move with it (sent now: applied in the same
+    // commit that shows the content moved, see MSubsurface::CoordinatesOrigin::ParentContent)
+    if (m != imp()->decorationMargins)
+    {
+        imp()->decorationMargins = m;
+
+        for (MSubsurface *subsurface : imp()->subSurfaces)
+            subsurface->imp()->syncPos();
+    }
 
     // The content corners moved with the margins; re-anchor the rounded-corner masks.
     updateBorderRadiusMasks();

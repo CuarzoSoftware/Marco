@@ -132,6 +132,7 @@ public:
     std::shared_ptr<RWLSwapchain> swapchain;
 
     std::list<MSubsurface*> subSurfaces;
+    SkIRect decorationMargins { 0, 0, 0, 0 }; // Applied to the layout (see syncDecorationsMargins())
 
     Role role;
     size_t appLink;

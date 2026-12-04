@@ -216,6 +216,14 @@ public:
     bool decorationsEnabled() const noexcept;
 
     /**
+     * @brief How far the content is inset in the surface: the decoration margins applied (all 0
+     *        without decorations, or with them disabled).
+     *
+     * Subsurfaces with MSubsurface::CoordinatesOrigin::ParentContent follow their changes.
+     */
+    SkIRect decorationMargins() const noexcept;
+
+    /**
      * @brief Overrides the Wayland input region, in surface-local logical coordinates.
      *
      * By default the input region is the central node's rect (outset a few units for resize zones).

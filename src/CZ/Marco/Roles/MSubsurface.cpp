@@ -68,6 +68,10 @@ bool MSubsurface::setParent(MSurface *surface) noexcept
         imp()->parent->imp()->subSurfaces.push_back(this);
         imp()->parentLink = std::prev(imp()->parent->imp()->subSurfaces.end());
         imp()->wlSubSurface = wl_subcompositor_get_subsurface(MApp::Get()->wl.subCompositor, wlSurface(), parent()->wlSurface());
+
+        // A new wl_subsurface starts at (0, 0): its position is sent again (see onUpdate())
+        imp()->sentPos = { 0, 0 };
+        imp()->posChanged = true;
         update();
         surface->update(true);
     }
@@ -196,20 +200,54 @@ void MSubsurface::setPos(const SkIPoint &pos) noexcept
         return;
 
     imp()->pos = pos;
+    imp()->syncPos();
+}
 
-    if (parent() && mapped())
+void MSubsurface::setCoordinatesOrigin(CoordinatesOrigin origin) noexcept
+{
+    if (origin == imp()->origin)
+        return;
+
+    imp()->origin = origin;
+    imp()->syncPos();
+}
+
+MSubsurface::CoordinatesOrigin MSubsurface::coordinatesOrigin() const noexcept
+{
+    return imp()->origin;
+}
+
+SkIPoint MSubsurface::Imp::surfacePos() const noexcept
+{
+    if (origin != CoordinatesOrigin::ParentContent || !parent)
+        return pos;
+
+    const SkIRect margins { parent->decorationMargins() };
+    return SkIPoint::Make(pos.x() + margins.fLeft, pos.y() + margins.fTop);
+}
+
+void MSubsurface::Imp::syncPos() noexcept
+{
+    const SkIPoint wanted { surfacePos() };
+
+    if (wanted == sentPos && !posChanged)
+        return;
+
+    if (obj.parent() && obj.mapped())
     {
-        wl_subsurface_set_position(imp()->wlSubSurface, pos.x(), pos.y());
-        wl_surface_commit(wlSurface());
+        sentPos = wanted;
+        posChanged = false;
+        wl_subsurface_set_position(wlSubSurface, wanted.x(), wanted.y());
+        wl_surface_commit(obj.wlSurface());
 
         // Protocol: The position is always applied when the parent commits
-        parent()->update(true);
+        obj.parent()->update(true);
         return;
     }
 
     // From onUpdate() the parent is requested to commit later
-    update(true);
-    imp()->posChanged = true;
+    obj.update(true);
+    posChanged = true;
 }
 
 MSubsurface::Imp *MSubsurface::imp() const noexcept
@@ -262,7 +300,8 @@ void MSubsurface::onUpdate() noexcept
     if (imp()->posChanged)
     {
         imp()->posChanged = false;
-        wl_subsurface_set_position(imp()->wlSubSurface, pos().x(), pos().y());
+        imp()->sentPos = imp()->surfacePos();
+        wl_subsurface_set_position(imp()->wlSubSurface, imp()->sentPos.x(), imp()->sentPos.y());
         update(true);
         parent()->update(true);
     }

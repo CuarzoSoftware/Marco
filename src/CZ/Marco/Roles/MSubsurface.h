@@ -12,10 +12,26 @@
  * relative to its top-left corner, see setParent() and setPos().
  *
  * They can be children of any type of surface role, see MSurface::subsurfaces().
+ *
+ * Its position is relative to the parent surface's top-left corner by default. A parent with
+ * decorations (e.g. a toplevel's shadow, see MSurface::setDecorations()) draws its content inset
+ * by their margins, which may change at any time (e.g. the shadow shrinks when the window is
+ * deactivated): with CoordinatesOrigin::ParentContent the position is relative to the content
+ * instead, and the subsurface follows it by itself (see setCoordinatesOrigin()).
  */
 class CZ::MSubsurface : public MSurface
 {
 public:
+    /// What the position (see setPos()) is relative to.
+    enum class CoordinatesOrigin
+    {
+        /// The parent surface's top-left corner (the default, like `wl_subsurface`).
+        ParentSurface,
+
+        /// The top-left corner of the parent's content, inside its decoration margins (see
+        /// MSurface::decorationMargins()). The subsurface moves with the content when they change.
+        ParentContent
+    };
 
     /**
      * @brief Constructs a subsurface.
@@ -91,7 +107,8 @@ public:
     /**
      * @brief Sets the position of the subsurface.
      *
-     * The position is relative to the top-left corner of the parent surface.
+     * The position is relative to the top-left corner of the parent surface, or of its content
+     * (see setCoordinatesOrigin()).
      *
      * @param pos The new position as an SkIPoint.
      */
@@ -108,9 +125,22 @@ public:
     void setPos(Int32 x, Int32 y) noexcept { setPos({x, y}); };
 
     /**
+     * @brief Sets what the position is relative to (CoordinatesOrigin::ParentSurface by default).
+     *
+     * With CoordinatesOrigin::ParentContent the position sent to the compositor is pos() plus the
+     * parent's decoration margins (left, top), updated whenever they change, in the same parent
+     * commit that moves the content. pos() stays the position given to setPos().
+     */
+    void setCoordinatesOrigin(CoordinatesOrigin origin) noexcept;
+
+    /// What the position is relative to, see setCoordinatesOrigin().
+    CoordinatesOrigin coordinatesOrigin() const noexcept;
+
+    /**
      * @brief Gets the current position of the subsurface.
      *
-     * The position is relative to the top-left corner of the parent surface.
+     * The position given to setPos(), relative to coordinatesOrigin() (the parent surface's
+     * top-left corner by default).
      *
      * @see setPos()
      *
