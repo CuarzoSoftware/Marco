@@ -66,6 +66,10 @@ public:
 
 protected:
     void assignedRectChanged() override;
+
+    /// @cond INTERNAL
+    void onUpdate() noexcept override;
+    /// @endcond
     void pointerScrollEvent(const CZPointerScrollEvent &event) override;
 
     MVibrancyView m_vibrancy { this };
@@ -99,6 +103,10 @@ private:
     Int32 m_scrollDirection { 0 };          // -1 up, 1 down, 0 none
     bool m_scrolling { false };              // Ticking (m_scrollTimer is one-shot, restarted each tick)
     UInt64 m_lastScrollMs { 0 };
+
+    // What the items needed the last time it was looked at while shown: when that changes (items
+    // added, removed, hidden or renamed meanwhile) the menu is sized again (see onUpdate())
+    SkISize m_contentSize { -1, -1 };
 
     std::vector<std::unique_ptr<AKNode>> m_items;
     std::unique_ptr<Imp> m_imp;

@@ -28,6 +28,9 @@
 #include <assert.h>
 #include <sys/poll.h>
 #include <unistd.h>
+#include <cerrno>
+#include <cstdio>
+#include <cstring>
 
 using namespace CZ;
 
@@ -139,7 +142,26 @@ bool MApp::init() noexcept
     CZ::setTheme(new MTheme());
 
     m_source = CZEventSource::Make(wl_display_get_fd(wl.display), POLLIN, CZOwn::Borrow, [this](auto, auto, auto) {
-        wl_display_dispatch(wl.display);
+        // The connection is gone (the compositor quit, or closed it after a protocol error): the
+        // app can't go on. Said plainly (always, whatever the log level), since nothing else tells
+        // why the app went away, and not left spinning on a hung up fd.
+        if (wl_display_dispatch(wl.display) < 0)
+        {
+            const int error { wl_display_get_error(wl.display) };
+
+            if (error == EPROTO)
+            {
+                const wl_interface *interface {};
+                UInt32 id { 0 };
+                const UInt32 code { wl_display_get_protocol_error(wl.display, &interface, &id) };
+                fprintf(stderr, "Marco: Wayland protocol error %u on %s#%u, exiting\n", code, interface ? interface->name : "unknown", id);
+            }
+            else
+                fprintf(stderr, "Marco: lost the Wayland connection (%s), exiting\n", error ? strerror(error) : "closed");
+
+            _exit(1);
+        }
+
         updateSurfaces();
     });
 

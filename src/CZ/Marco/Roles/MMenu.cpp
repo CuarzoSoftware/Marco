@@ -59,6 +59,30 @@ MMenu::MMenu() noexcept : MPopup()
     view.onItemActivated.subscribe(this, [this](MMenuItem*){ setMapped(false); });
 }
 
+void MMenu::onUpdate() noexcept
+{
+    // Shown with the size the compositor assigned (fixed since then, see assignedRectChanged()):
+    // if its items change meanwhile (e.g. an app fills its menu once it's told it's shown), it
+    // asks for the size they need now. MPopup then has it positioned again (and scrolls if the
+    // compositor gives it less).
+    if (mapped())
+    {
+        const SkISize content { minContentSize() };
+
+        if (m_contentSize.width() >= 0 && content != m_contentSize)
+        {
+            layout().setWidth(content.width());
+            layout().setHeight(content.height());
+        }
+
+        m_contentSize = content;
+    }
+    else
+        m_contentSize = { -1, -1 };
+
+    MPopup::onUpdate();
+}
+
 void MMenu::assignedRectChanged()
 {
     MPopup::assignedRectChanged();
