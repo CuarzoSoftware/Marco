@@ -77,6 +77,14 @@ int MApp::dispatch(int timeoutMs) noexcept
     if (!m_running)
         return 0;
 
+    // Events for the main queue the GL driver read off the socket (see the fd's callback in init()):
+    // the fd won't wake the loop for them
+    if (wl.display && wl_display_dispatch_pending(wl.display) > 0)
+    {
+        updateSurfaces();
+        MWlPointer::SetCursorFromFocus();
+    }
+
     pollfd pollfd {
         .fd = m_core->fd(),
         .events = POLLIN,
@@ -145,8 +153,7 @@ bool MApp::init() noexcept
         // The connection is gone (the compositor quit, or closed it after a protocol error): the
         // app can't go on. Said plainly (always, whatever the log level), since nothing else tells
         // why the app went away, and not left spinning on a hung up fd.
-        if (wl_display_dispatch(wl.display) < 0)
-        {
+        const auto lost = [this]{
             const int error { wl_display_get_error(wl.display) };
 
             if (error == EPROTO)
@@ -160,7 +167,34 @@ bool MApp::init() noexcept
                 fprintf(stderr, "Marco: lost the Wayland connection (%s), exiting\n", error ? strerror(error) : "closed");
 
             _exit(1);
+        };
+
+        // Never blocks. wl_display_dispatch() would: the GL driver reads the socket too (for its
+        // own queue, while swapping buffers), so what made the fd readable may already be gone,
+        // and it would wait in poll() for the compositor's next event, with no timer firing
+        // meanwhile (the UI froze until the pointer moved).
+        while (wl_display_prepare_read(wl.display) != 0)
+            if (wl_display_dispatch_pending(wl.display) < 0)
+                lost();
+
+        wl_display_flush(wl.display);
+        pollfd fd { .fd = wl_display_get_fd(wl.display), .events = POLLIN, .revents = 0 };
+
+        if (poll(&fd, 1, 0) > 0 && (fd.revents & POLLIN))
+        {
+            if (wl_display_read_events(wl.display) < 0)
+                lost();
         }
+        else
+        {
+            wl_display_cancel_read(wl.display);
+
+            if (fd.revents & (POLLHUP | POLLERR))
+                lost();
+        }
+
+        if (wl_display_dispatch_pending(wl.display) < 0)
+            lost();
 
         updateSurfaces();
     });
