@@ -233,6 +233,85 @@ bool MApp::init() noexcept
 
 MApp::~MApp() noexcept {}
 
+bool MApp::setCursorImage(const SkPixmap &pixels, SkIPoint hotspot, Int32 scale) noexcept
+{
+    if (!wl.shm || !wl.compositor || pixels.width() <= 0 || pixels.height() <= 0 || !pixels.addr())
+        return false;
+
+    scale = std::max(scale, 1);
+
+    // A new buffer for each image: the compositor may still be using the previous one
+    const int width { pixels.width() }, height { pixels.height() };
+    const size_t stride { size_t(width) * 4 }, size { stride * size_t(height) };
+    const int fd { memfd_create("marco-cursor", MFD_CLOEXEC) };
+
+    if (fd < 0)
+        return false;
+
+    void *data { MAP_FAILED };
+
+    if (ftruncate(fd, off_t(size)) < 0 || (data = mmap(nullptr, size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0)) == MAP_FAILED)
+    {
+        close(fd);
+        return false;
+    }
+
+    // WL_SHM_FORMAT_ARGB8888 is BGRA in memory, premultiplied
+    const SkImageInfo info { SkImageInfo::Make(width, height, kBGRA_8888_SkColorType, kPremul_SkAlphaType) };
+    const bool read { pixels.readPixels(info, data, stride) };
+    munmap(data, size);
+
+    if (!read)
+    {
+        close(fd);
+        return false;
+    }
+
+    auto *pool { wl_shm_create_pool(wl.shm, fd, Int32(size)) };
+    auto *buffer { wl_shm_pool_create_buffer(pool, 0, width, height, Int32(stride), WL_SHM_FORMAT_ARGB8888) };
+    wl_shm_pool_destroy(pool);
+    close(fd);
+
+    if (!buffer)
+        return false;
+
+    if (!m_cursorSurface)
+        m_cursorSurface = wl_compositor_create_surface(wl.compositor);
+
+    if (!m_cursorSurface)
+    {
+        wl_buffer_destroy(buffer);
+        return false;
+    }
+
+    wl_surface_set_buffer_scale(m_cursorSurface, scale);
+    wl_surface_attach(m_cursorSurface, buffer, 0, 0);
+    wl_surface_damage_buffer(m_cursorSurface, 0, 0, width, height);
+    wl_surface_commit(m_cursorSurface);
+
+    if (m_cursorBuffer)
+        wl_buffer_destroy(m_cursorBuffer);
+
+    m_cursorBuffer = buffer;
+    m_cursorHotspot = hotspot;
+
+    if (++m_cursorImageCount == 0)
+        m_cursorImageCount = 1;
+
+    m_cursorImage = m_cursorImageCount;
+    MWlPointer::SetCursorFromFocus();
+    return true;
+}
+
+void MApp::clearCursorImage() noexcept
+{
+    if (!m_cursorImage)
+        return;
+
+    m_cursorImage = 0;
+    MWlPointer::SetCursorFromFocus();
+}
+
 MSessionLockManager *MApp::sessionLockManager() noexcept
 {
     if (m_sessionLockManager)

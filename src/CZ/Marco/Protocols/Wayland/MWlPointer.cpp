@@ -248,15 +248,36 @@ void MWlPointer::axis_relative_direction(void *data, wl_pointer *pointer, UInt32
 }
 
 static std::optional<CZCursorShape> LastSentCursor;
+static UInt32 LastSentCursorImage { 0 }; // MApp::m_cursorImage of the image shown, 0 if a shape (or nothing) is
 
 void MWlPointer::SetCursorFromFocus() noexcept
 {
     auto app { MApp::Get() };
     auto kay { AKApp::Get() };
+    const bool focused { kay->pointer().focus() && kay->pointer().focus()->pointerFocus() };
 
-    if (!kay->pointer().focus() || !kay->pointer().focus()->pointerFocus())
+    // An image set by the app (MApp::setCursorImage()) instead of the focused node's shape
+    if (focused && app->m_cursorImage && app->m_cursorSurface)
     {
-        if (!LastSentCursor || LastSentCursor.value() != CZCursorShape::Default)
+        if (LastSentCursorImage != app->m_cursorImage)
+        {
+            wl_pointer_set_cursor(
+                app->wl.pointer,
+                kay->pointer().history().enter.serial,
+                app->m_cursorSurface,
+                app->m_cursorHotspot.x(), app->m_cursorHotspot.y());
+            LastSentCursorImage = app->m_cursorImage;
+        }
+        return;
+    }
+
+    // Back from an image: whatever follows is sent again
+    const bool again { LastSentCursorImage != 0 };
+    LastSentCursorImage = 0;
+
+    if (!focused)
+    {
+        if (again || !LastSentCursor || LastSentCursor.value() != CZCursorShape::Default)
         {
             wp_cursor_shape_device_v1_set_shape(
                 app->wl.cursorShapePointer,
@@ -269,7 +290,7 @@ void MWlPointer::SetCursorFromFocus() noexcept
 
     if (kay->pointer().focus()->pointerFocus()->cursor())
     {
-        if (!LastSentCursor || LastSentCursor != kay->pointer().focus()->pointerFocus()->cursor())
+        if (again || !LastSentCursor || LastSentCursor != kay->pointer().focus()->pointerFocus()->cursor())
         {
             wp_cursor_shape_device_v1_set_shape(
                 app->wl.cursorShapePointer,
@@ -280,7 +301,7 @@ void MWlPointer::SetCursorFromFocus() noexcept
     }
     else
     {
-        if (LastSentCursor)
+        if (again || LastSentCursor)
         {
             wl_pointer_set_cursor(
                 app->wl.pointer,

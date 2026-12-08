@@ -10,6 +10,8 @@
 #include <CZ/Marco/Extensions/MOutputManager.h>
 #include <CZ/Core/CZColorScheme.h>
 #include <CZ/Core/CZColorSchemeMonitor.h>
+#include <CZ/skia/core/SkPixmap.h>
+#include <CZ/skia/core/SkPoint.h>
 
 
 namespace CZ
@@ -204,6 +206,27 @@ public:
     CZSignal<CZColorScheme> onColorSchemeChanged;
 
     /**
+     * @brief Shows an image as the pointer's cursor, instead of the shape of the node under it
+     *        (see AKNode::setCursor()), until clearCursorImage().
+     *
+     * For cursors the standard shapes (CZCursorShape) don't have. Meant to be set while the pointer
+     * is over the node it belongs to, or while dragging from it, and cleared after.
+     *
+     * @param pixels  The image, in any color type Skia can read. It's copied.
+     * @param hotspot The point of the image that's at the pointer's position, in logical pixels
+     *                (pixels of the image divided by @p scale).
+     * @param scale   Pixels of the image per logical pixel (e.g. 2 for an image drawn for HiDPI).
+     * @return `false` if the image is empty or the buffer couldn't be created (the cursor is left as it was).
+     */
+    bool setCursorImage(const SkPixmap &pixels, SkIPoint hotspot, Int32 scale = 1) noexcept;
+
+    /** @brief Back to the shape of the node under the pointer. */
+    void clearCursorImage() noexcept;
+
+    /** @brief Whether a cursor image is set (see setCursorImage()). */
+    bool hasCursorImage() const noexcept { return m_cursorImage != 0; }
+
+    /**
      * @brief The session lock manager (ext-session-lock-v1), see MSessionLockManager.
      *
      * Created (the global bound) on the first call. nullptr if the compositor doesn't advertise the
@@ -272,6 +295,13 @@ private:
     UInt32 m_sessionLockGlobalName { 0 };
     UInt32 m_sessionLockGlobalVersion { 0 };
     std::unique_ptr<MSessionLockManager> m_sessionLockManager;
+
+    // setCursorImage(): its surface and buffer. m_cursorImage is 0 without one, and another number
+    // for each image set (so MWlPointer knows when to send it)
+    wl_surface *m_cursorSurface { nullptr };
+    wl_buffer *m_cursorBuffer { nullptr };
+    SkIPoint m_cursorHotspot { 0, 0 };
+    UInt32 m_cursorImage { 0 }, m_cursorImageCount { 0 };
 };
 
 #endif // MAPPLICATION_H
