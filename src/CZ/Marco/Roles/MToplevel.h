@@ -261,6 +261,32 @@ public:
     CZBitset<WMCapabilities> wmCapabilities() const noexcept;
 
     /**
+     * @brief What the app lets the user do with the window through its buttons (AKWindowButtonGroup).
+     *
+     * All by default. E.g. an app whose windows should only be maximized, never fullscreen, leaves
+     * FullscreenCap out: the third window button then maximizes (without holding Alt).
+     * It doesn't stop the app itself from calling setFullscreen() and such.
+     *
+     * @see availableCapabilities()
+     */
+    void setAllowedCapabilities(CZBitset<WMCapabilities> caps) noexcept;
+
+    /// What the app allows (see setAllowedCapabilities()).
+    CZBitset<WMCapabilities> allowedCapabilities() const noexcept;
+
+    /**
+     * @brief What can be done with the window, as its window buttons show it (unavailable ones are
+     *        gray).
+     *
+     * What the compositor supports (wmCapabilities()) and the app allows (allowedCapabilities()),
+     * except:
+     * - A window of a fixed size (the same min and max size) can't be maximized or made fullscreen.
+     * - A child window (with a parent toplevel) can't be made fullscreen: the compositor
+     *   (Crystals) ignores it.
+     */
+    CZBitset<WMCapabilities> availableCapabilities() const noexcept;
+
+    /**
      * @brief Requests the compositor to display the window menu at a specific position.
      *
      * This function triggers the compositor to show the window menu, typically used

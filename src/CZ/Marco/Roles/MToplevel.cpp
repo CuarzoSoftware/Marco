@@ -165,8 +165,8 @@ void MToplevel::setMaxSize(const SkISize &size) noexcept
 
     xdg_toplevel_set_max_size(imp()->xdgToplevel, imp()->maxSize.fWidth, imp()->maxSize.fHeight);
 
-    layout().setMinWidth(imp()->maxSize.fWidth == 0 ? YGUndefined : imp()->maxSize.fWidth);
-    layout().setMinHeight(imp()->maxSize.fHeight == 0 ? YGUndefined : imp()->maxSize.fHeight);
+    layout().setMaxWidth(imp()->maxSize.fWidth == 0 ? YGUndefined : imp()->maxSize.fWidth);
+    layout().setMaxHeight(imp()->maxSize.fHeight == 0 ? YGUndefined : imp()->maxSize.fHeight);
 }
 
 const SkISize &MToplevel::maxSize() const noexcept
@@ -233,6 +233,34 @@ const std::string &MToplevel::title() const noexcept
 CZBitset<MToplevel::WMCapabilities> MToplevel::wmCapabilities() const noexcept
 {
     return imp()->currentWMCaps;
+}
+
+void MToplevel::setAllowedCapabilities(CZBitset<WMCapabilities> caps) noexcept
+{
+    if (imp()->allowedCaps.get() == caps.get())
+        return;
+
+    imp()->allowedCaps = caps;
+    update(); // The window buttons (see Imp::syncWindowButtons())
+}
+
+CZBitset<MToplevel::WMCapabilities> MToplevel::allowedCapabilities() const noexcept
+{
+    return imp()->allowedCaps;
+}
+
+CZBitset<MToplevel::WMCapabilities> MToplevel::availableCapabilities() const noexcept
+{
+    CZBitset<WMCapabilities> caps { wmCapabilities().get() & imp()->allowedCaps.get() };
+    const SkISize &min { imp()->minSize }, &max { imp()->maxSize };
+
+    if (max.width() > 0 && max.height() > 0 && min == max)
+        caps.remove(MaximizeCap | FullscreenCap);
+
+    if (parentToplevel() || imp()->imported)
+        caps.remove(FullscreenCap);
+
+    return caps;
 }
 
 bool MToplevel::showWindowMenu(const CZInputEvent &event, const SkIPoint &pos) noexcept
@@ -650,9 +678,13 @@ void MToplevel::Imp::syncWindowButtons() noexcept
     // Not needed while fullscreen or server-side decorated
     const bool shown { obj.decorationMode() == ClientSide && !obj.fullscreen() };
 
+    // What can't be done is gray
+    const auto caps { obj.availableCapabilities() };
+
     for (AKWindowButtonGroup *group : groups)
     {
         group->setVisible(shown);
+        group->setAvailableActions(caps.has(MinimizeCap), caps.has(MaximizeCap), caps.has(FullscreenCap));
 
         if (std::any_of(windowButtonGroups.begin(), windowButtonGroups.end(), [group](const auto &g){ return g == group; }))
             continue;

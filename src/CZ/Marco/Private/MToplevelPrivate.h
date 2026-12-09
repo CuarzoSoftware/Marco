@@ -19,6 +19,7 @@ public:
 
     std::string title;
     SkISize minSize, maxSize;
+    CZBitset<WMCapabilities> allowedCaps { WindowMenuCap | MaximizeCap | FullscreenCap | MinimizeCap };
 
     // From the last xdg_surface_configure
     CZBitset<CZWindowState> currentStates;
