@@ -17,6 +17,7 @@ namespace CZ
 
     class MMenu;
     class MTooltip;
+    class MHelpTag;
     class MDND;
     class MDNDOffer;
     struct MWlDataDevice;
