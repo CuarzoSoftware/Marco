@@ -172,16 +172,36 @@ void MSurface::update(bool force) noexcept
     MApp::Get()->update();
 }
 
+static void SetYGSize(YGNodeRef node, bool width, YGValue value) noexcept
+{
+    switch (value.unit)
+    {
+    case YGUnitAuto:
+        width ? YGNodeStyleSetWidthAuto(node) : YGNodeStyleSetHeightAuto(node);
+        break;
+    case YGUnitPercent:
+        width ? YGNodeStyleSetWidthPercent(node, value.value) : YGNodeStyleSetHeightPercent(node, value.value);
+        break;
+    default:
+        width ? YGNodeStyleSetWidth(node, value.value) : YGNodeStyleSetHeight(node, value.value);
+        break;
+    }
+}
+
 SkISize MSurface::minContentSize() noexcept
 {
+    /* Through Yoga directly: the AKLayout setters would mark the surface changed (a repaint and
+     * another update) for a size that's set back right away. Called on each update (e.g. by MMenu),
+     * that kept the loop from ever sleeping and the surface repainting on every frame. */
+    YGNodeRef node { layout().ygNode() };
     const YGValue width { layout().width() };
     const YGValue height { layout().height() };
-    layout().setWidthAuto();
-    layout().setHeightAuto();
+    YGNodeStyleSetWidthAuto(node);
+    YGNodeStyleSetHeightAuto(node);
     rootNode()->layout().calculate();
     const SkISize contentSize { SkISize::Make(layout().calculatedWidth(), layout().calculatedHeight()) };
-    layout().setWidthYGValue(width);
-    layout().setHeightYGValue(height);
+    SetYGSize(node, true, width);
+    SetYGSize(node, false, height);
     rootNode()->layout().calculate();
     return contentSize;
 }
