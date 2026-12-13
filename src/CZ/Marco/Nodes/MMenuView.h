@@ -48,6 +48,9 @@ public:
     /// Emitted after an item is activated (clicked).
     CZSignal<MMenuItem*> onItemActivated;
 
+    /// Emitted when the selected (hovered) item changes, `nullptr` if none (see setActiveItem()).
+    CZSignal<MMenuItem*> onActiveItemChanged;
+
     /** @brief The rounded highlight drawn behind the active item. */
     AKRoundSolidColor selectionOutline;
 

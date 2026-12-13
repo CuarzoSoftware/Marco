@@ -97,6 +97,24 @@ void MMenuAction::setShortcut(const std::string &sc) noexcept
     applyColors();
 }
 
+void MMenuAction::setSubmenu(MMenu *menu) noexcept
+{
+    m_submenu = menu;
+
+    if (!menu)
+        return chevron.reset();
+
+    if (!chevron)
+    {
+        chevron = std::make_unique<AKFontIcon>("chevron_right", 16, this);
+        SkRegion empty;
+        chevron->setInputRegion(&empty);
+        chevron->layout().setMargin(YGEdgeRight, -4.f); // Closer to the edge, like macOS's
+    }
+
+    applyColors();
+}
+
 void MMenuAction::setEnabled(bool enabled) noexcept
 {
     if (m_enabled == enabled)
@@ -136,6 +154,7 @@ void MMenuAction::applyColors() noexcept
     {
         text.setTextColor(CZAdaptiveColor(0xFFFFFFFF));
         if (shortcut) shortcut->setTextColor(CZAdaptiveColor(0xAAFFFFFF));
+        if (chevron) chevron->setColor(0xFFFFFFFF);
         check.setColor(0xFFFFFFFF);
     }
     else
@@ -143,6 +162,7 @@ void MMenuAction::applyColors() noexcept
         const CZAdaptiveColor label { m_enabled ? AKTheme::Text : AKTheme::TertiaryLabel };
         text.setTextColor(label);
         if (shortcut) shortcut->setTextColor(AKTheme::TertiaryLabel);
+        if (chevron) chevron->setColor(label.resolve(chevron->colorScheme()));
         check.setColor(label.resolve(check.colorScheme()));
     }
 }

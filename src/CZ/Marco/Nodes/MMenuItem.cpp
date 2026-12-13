@@ -37,6 +37,10 @@ void MMenuItem::pointerButtonEvent(const CZPointerButtonEvent &event)
     if (event.button != BTN_LEFT || !enabled())
         return;
 
+    // It opens a submenu (on hover): nothing to activate
+    if (submenu())
+        return;
+
     auto *view { menuView() };
 
     if (view && view->activating())

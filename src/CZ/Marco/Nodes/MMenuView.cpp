@@ -1,4 +1,5 @@
 #include <CZ/Marco/Nodes/MMenuView.h>
+#include <CZ/Marco/Roles/MMenu.h>
 #include <CZ/Core/CZTimer.h>
 #include <CZ/Core/CZWeak.h>
 #include <CZ/Marco/Nodes/MMenuItem.h>
@@ -78,6 +79,8 @@ void MMenuView::setActiveItem(MMenuItem *item) noexcept
     }
     else
         selectionOutline.setParent(nullptr);
+
+    onActiveItemChanged.notify(m_activeItem);
 }
 
 void MMenuView::setOutlinePressed(bool pressed) noexcept
@@ -88,6 +91,11 @@ void MMenuView::setOutlinePressed(bool pressed) noexcept
 void MMenuView::pointerLeaveEvent(const CZPointerLeaveEvent &event)
 {
     AKContainer::pointerLeaveEvent(event);
+
+    // Left for its submenu (see MMenu::addMenu()): the item stays selected while it's shown
+    if (m_activeItem && m_activeItem->submenu() && m_activeItem->submenu()->mapped())
+        return;
+
     setActiveItem(nullptr);
 }
 

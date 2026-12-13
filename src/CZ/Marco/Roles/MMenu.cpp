@@ -57,6 +57,43 @@ MMenu::MMenu() noexcept : MPopup()
     });
 
     view.onItemActivated.subscribe(this, [this](MMenuItem*){ setMapped(false); });
+
+    // Submenus (see addMenu()): the hovered item's is shown
+    view.onActiveItemChanged.subscribe(this, [this](MMenuItem *item){ showSubmenu(item); });
+
+    // Closed: its submenus too
+    onMappedChanged.subscribe(this, [this]{
+        if (!mapped())
+            showSubmenu(nullptr);
+    });
+}
+
+void MMenu::showSubmenu(MMenuItem *item) noexcept
+{
+    MMenu *shown { item && item->enabled() && mapped() ? item->submenu() : nullptr };
+
+    for (auto &menu : m_submenus)
+        if (menu.get() != shown && menu->mapped())
+            menu->setMapped(false);
+
+    if (!shown || shown->mapped())
+        return;
+
+    shown->setMapped(false);
+    shown->setParent(this);
+    shown->layout().setWidthAuto();
+    shown->layout().setHeightAuto();
+
+    // At the item's right, the submenu's first item level with it (its padding above it)
+    SkIRect rect { item->worldRect() };
+    rect.offset(-worldRect().x(), -worldRect().y());
+    shown->setAnchorRect(rect);
+    shown->setAnchor(Anchor::TopRight);
+    shown->setGravity(Gravity::BottomRight);
+    shown->setConstraintAdjustment(SlideY | FlipX | ResizeY);
+    shown->setOffset(Padding, -Padding);
+    shown->setGrab(nullptr);
+    shown->setMapped(true);
 }
 
 void MMenu::onUpdate() noexcept
@@ -234,6 +271,7 @@ void MMenu::ScrollArrow::colorSchemeEvent(const CZColorSchemeEvent &event)
 MMenu::~MMenu()
 {
     m_items.clear();
+    m_submenus.clear();
 }
 
 MMenu::Imp *MMenu::imp() const noexcept
@@ -251,6 +289,20 @@ MMenuAction &MMenu::addAction(const std::string &text, std::function<void()> onC
     return ref;
 }
 
+MMenu &MMenu::addMenu(const std::string &text, bool enabled) noexcept
+{
+    auto menu { std::make_unique<MMenu>() };
+    MMenuAction &action { addAction(text, {}, enabled) };
+    action.setSubmenu(menu.get());
+
+    // One of its items activated: this one closes too (and the ones it was opened from)
+    menu->view.onItemActivated.subscribe(this, [this](MMenuItem*){ setMapped(false); });
+
+    MMenu &ref { *menu };
+    m_submenus.emplace_back(std::move(menu));
+    return ref;
+}
+
 void MMenu::addDivider() noexcept
 {
     m_items.emplace_back(std::make_unique<MMenuDivider>(&view));
@@ -258,7 +310,11 @@ void MMenu::addDivider() noexcept
 
 void MMenu::clear() noexcept
 {
+    for (auto &menu : m_submenus)
+        menu->setMapped(false);
+
     m_items.clear();
+    m_submenus.clear();
 }
 
 void MMenu::popup(const AKNode &anchor, const CZInputEvent *grab) noexcept

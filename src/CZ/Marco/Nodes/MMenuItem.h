@@ -27,6 +27,10 @@ public:
     /// Shows/hides the leading gutter reserved for check marks (see MMenuView::setCheckGutter()).
     virtual void setCheckGutterVisible(bool visible) noexcept { CZ_UNUSED(visible) }
 
+    /// The menu it opens while hovered (see MMenu::addMenu()), `nullptr` if none. Clicking such an
+    /// item doesn't activate it.
+    virtual MMenu *submenu() const noexcept { return nullptr; }
+
     /// The view this item belongs to, if any.
     MMenuView *menuView() const noexcept;
 

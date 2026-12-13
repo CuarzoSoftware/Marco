@@ -5,6 +5,7 @@
 #include <CZ/AK/Nodes/AKText.h>
 #include <CZ/AK/Nodes/AKImageFrame.h>
 #include <CZ/AK/Nodes/AKPath.h>
+#include <CZ/AK/Nodes/AKFontIcon.h>
 #include <memory>
 
 /**
@@ -35,6 +36,13 @@ public:
     /** @brief Whether the check mark is shown, see setChecked(). */
     bool checked() const noexcept { return m_checked; }
 
+    /**
+     * @brief Makes it open @p menu while hovered, at its right (see MMenu::addMenu()), with a
+     *        chevron at its end instead of a shortcut. `nullptr` removes it.
+     */
+    void setSubmenu(MMenu *menu) noexcept;
+    MMenu *submenu() const noexcept override { return m_submenu; }
+
     void setHover(bool hover) noexcept override;
     void setCheckGutterVisible(bool visible) noexcept override;
 
@@ -43,6 +51,7 @@ public:
     AKText text;                        ///< The title.
     AKContainer spacer;                 ///< Flexible space between the title and the shortcut.
     std::unique_ptr<AKText> shortcut;   ///< The shortcut label, `nullptr` if not set (see setShortcut()).
+    std::unique_ptr<AKFontIcon> chevron; ///< Shown if it opens a submenu (see setSubmenu()).
 
 private:
     void applyColors() noexcept;
@@ -50,6 +59,7 @@ private:
     bool m_enabled { true };
     bool m_checked { false };
     bool m_gutter { false };
+    MMenu *m_submenu { nullptr };
 };
 
 #endif // MMENUACTION_H

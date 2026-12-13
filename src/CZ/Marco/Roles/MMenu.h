@@ -14,8 +14,9 @@
 /**
  * @brief A popup menu with a vibrancy background and rounded corners, like macOS's.
  *
- * Its content is an MMenuView (view, the slot). Build it with addAction() and addDivider() (owned
- * by the menu, see clear()) and open it under a node with popup(). Activating an item closes it.
+ * Its content is an MMenuView (view, the slot). Build it with addAction(), addMenu() and addDivider()
+ * (owned by the menu, see clear()) and open it under a node with popup(). Activating an item closes
+ * it (and the menus it was opened from, if it's a submenu).
  *
  * Taller than the screen, the compositor gives it a smaller height (popup() lets it, ResizeY): like
  * macOS's, its items then scroll, with arrows at the top and/or bottom (where there's more) that
@@ -42,10 +43,19 @@ public:
     /** @brief Adds an item (owned by the menu) running @p onClicked when activated. */
     MMenuAction &addAction(const std::string &text, std::function<void()> onClicked = {}, bool enabled = true) noexcept;
 
+    /**
+     * @brief Adds an item that opens a submenu (owned by the menu), returned to fill it.
+     *
+     * Like macOS's: the item shows a chevron, and hovering it opens the submenu at its right (at
+     * its left if there's no room), its first item level with it. Hovering another item closes it.
+     * Activating one of its items closes it and this menu.
+     */
+    MMenu &addMenu(const std::string &text, bool enabled = true) noexcept;
+
     /** @brief Adds a divider line (owned by the menu). */
     void addDivider() noexcept;
 
-    /** @brief Removes the items added with addAction() and addDivider(). */
+    /** @brief Removes the items added with addAction(), addMenu() and addDivider(). */
     void clear() noexcept;
 
     /**
@@ -109,6 +119,10 @@ private:
     SkISize m_contentSize { -1, -1 };
 
     std::vector<std::unique_ptr<AKNode>> m_items;
+    std::vector<std::unique_ptr<MMenu>> m_submenus; // See addMenu()
+
+    /// Shows the submenu of @p item (if it has one, see addMenu()), and hides the others.
+    void showSubmenu(MMenuItem *item) noexcept;
     std::unique_ptr<Imp> m_imp;
 };
 
