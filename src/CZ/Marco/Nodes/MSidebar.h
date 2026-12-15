@@ -3,6 +3,7 @@
 
 #include <CZ/Marco/Nodes/MVibrancyView.h>
 #include <CZ/AK/Nodes/AKContainer.h>
+#include <CZ/AK/Nodes/AKResizeHandle.h>
 #include <CZ/AK/Nodes/AKWindowButtonGroup.h>
 #include <CZ/Core/CZSignal.h>
 
@@ -46,7 +47,7 @@ public:
     static constexpr SkScalar DefaultMaxWidth   { 400.f };
     static constexpr SkScalar HeaderHeight      { 52.f };  ///< Height of the header row
     static constexpr SkScalar HeaderPadding     { 20.f };  ///< Left padding of the window buttons
-    static constexpr SkScalar ResizeHandleWidth { 6.f };   ///< Grabbable width at the trailing edge
+    static constexpr SkScalar ResizeHandleWidth { AKResizeHandle::Width }; ///< Grabbable width at the trailing edge
     /// @}
 
     /**
@@ -69,7 +70,7 @@ public:
     bool resizable() const noexcept { return m_resizable; }
 
     /** @brief Whether the user is resizing it right now. */
-    bool resizing() const noexcept { return m_handle.m_resizing; }
+    bool resizing() const noexcept { return m_handle.resizing(); }
 
     /** @brief Emitted after width() changes (e.g. to save it). */
     CZSignal<SkScalar> onWidthChanged;
@@ -85,22 +86,7 @@ public:
 
 protected:
     /// @cond INTERNAL
-    class ResizeHandle : public AKContainer
-    {
-    public:
-        ResizeHandle(MSidebar &sidebar) noexcept;
-        void pointerButtonEvent(const CZPointerButtonEvent &e) override;
-        void pointerMoveEvent(const CZPointerMoveEvent &e) override;
-        void stop() noexcept;
-        MSidebar &m_sidebar;
-        SkScalar m_startWidth {}, m_startX {};
-        bool m_resizing { false };
-    };
-
-    /// The widest it can be now: maxWidth(), or less if its siblings need the room.
-    SkScalar availableMaxWidth() const noexcept;
-
-    ResizeHandle m_handle { *this };
+    AKResizeHandle m_handle { *this };
     SkScalar m_width { DefaultWidth };
     SkScalar m_minWidth { DefaultMinWidth };
     SkScalar m_maxWidth { DefaultMaxWidth };

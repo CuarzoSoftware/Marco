@@ -1,7 +1,11 @@
 #include <CZ/Marco/Roles/MDialog.h>
 #include <CZ/AK/AKTheme.h>
 #include <CZ/Core/Events/CZCloseEvent.h>
+#include <CZ/Core/Events/CZKeyboardKeyEvent.h>
 #include <CZ/Core/Events/CZLayoutEvent.h>
+#include <CZ/Core/CZTimer.h>
+#include <CZ/Core/CZWeak.h>
+#include <linux/input-event-codes.h>
 #include <algorithm>
 #include <unistd.h>
 
@@ -85,6 +89,25 @@ void MDialog::layoutEvent(const CZLayoutEvent &e)
     }
 }
 
+void MDialog::keyboardKeyEvent(const CZKeyboardKeyEvent &e)
+{
+    MToplevel::keyboardKeyEvent(e);
+    const bool accepts { e.code == KEY_ENTER || e.code == KEY_KPENTER };
+
+    if (!e.isPressed || (!accepts && e.code != KEY_ESC))
+        return;
+
+    // A field's own: the app decides what they do (its onSubmit, onCancel)
+    if (auto *editor { dynamic_cast<AKCoreTextEditor*>(scene().keyboardFocus()) }; editor && editor->editable())
+        return;
+
+    // Not from its own event: what the buttons do may destroy it
+    CZTimer::OneShot(0, [ref { CZWeak<MDialog>(this) }, accepts](CZTimer*){
+        if (ref && ref->mapped())
+            accepts ? ref->accept() : ref->reject();
+    });
+}
+
 void MDialog::setMessage(const std::string &text) noexcept
 {
     message.setText(text);
@@ -132,6 +155,10 @@ void MDialog::open(MToplevel &parent) noexcept
     const SkISize content { minContentSize() };
     layout().setWidth(std::max(SkScalar(content.width()), Width));
     layout().setHeight(content.height());
+
+    // For Return and Escape (a field may take it)
+    setKeyboardFocusable(true);
+    setKeyboardFocus(true);
     setMapped(true);
 }
 

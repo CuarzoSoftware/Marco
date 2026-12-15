@@ -18,7 +18,6 @@ MMenuView::MMenuView(AKNode *parent) noexcept :
     SkRegion empty;
     selectionOutline.setInputRegion(&empty);
     selectionOutline.layout().setPositionType(YGPositionTypeAbsolute);
-    selectionOutline.layout().setWidthPercent(100.f);
 
     onChildAdded.subscribe(this, [this](AKNode *, AKNode *){ itemsChanged(); });
     onChildRemoved.subscribe(this, [this](AKNode *){ itemsChanged(); });
@@ -74,7 +73,9 @@ void MMenuView::setActiveItem(MMenuItem *item) noexcept
         selectionOutline.setOpacity(1.f);
         selectionOutline.insertBefore(m_activeItem);
         selectionOutline.layout().setHeight(m_activeItem->worldRect().height());
-        selectionOutline.layout().setPosition(YGEdgeLeft, 0.f);
+        // Inside the view's padding, as wide as the items
+        selectionOutline.layout().setPosition(YGEdgeLeft, layout().calculatedPadding(YGEdgeLeft));
+        selectionOutline.layout().setPosition(YGEdgeRight, layout().calculatedPadding(YGEdgeRight));
         selectionOutline.layout().setPosition(YGEdgeTop, m_activeItem->layout().calculatedTop());
     }
     else

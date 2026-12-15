@@ -26,7 +26,7 @@
  *
  * Open it over a window with open(). Buttons added with addButton() close it after running their
  * action (unless it returns false). accept() and reject() trigger the default and cancel buttons
- * (e.g. from a text field's Enter and Escape); closing it from the compositor rejects it.
+ * (e.g. from a text field's Enter and Escape), and so do Return and Escape when no text is being edited; closing it from the compositor rejects it.
  */
 class CZ::MDialog : public MToplevel
 {
@@ -92,6 +92,7 @@ public:
 
 protected:
     void layoutEvent(const CZLayoutEvent &e) override;
+    void keyboardKeyEvent(const CZKeyboardKeyEvent &e) override;
 
 private:
     struct Button
