@@ -3,6 +3,7 @@
 #include <CZ/Marco/Protocols/CursorShape/cursor-shape-v1-client.h>
 #include <CZ/Marco/Protocols/Wayland/MWlPointer.h>
 #include <CZ/Marco/MApp.h>
+#include <CZ/Core/CZWeak.h>
 #include <CZ/Marco/Private/MSurfacePrivate.h>
 #include <CZ/Marco/Private/MPopupPrivate.h>
 #include <CZ/Marco/Private/MToplevelPrivate.h>
@@ -34,6 +35,22 @@
 #include <cstring>
 
 using namespace CZ;
+
+// Updating a surface runs app code (e.g. an unmapped popup's onMappedChanged), which may create or
+// destroy surfaces: the lists are walked from copies, skipping the ones destroyed meanwhile (a
+// destroyed surface swaps the last one into its slot of m_surfaces, a new one may reallocate it)
+template<class T>
+static std::vector<CZWeak<MSurface>> WeakCopy(const T &surfaces) noexcept
+{
+    std::vector<CZWeak<MSurface>> copy;
+    copy.reserve(surfaces.size());
+
+    for (auto *surface : surfaces)
+        copy.emplace_back((MSurface*)surface);
+
+    return copy;
+}
+
 
 std::weak_ptr<MApp> m_app;
 
@@ -428,17 +445,18 @@ void MApp::setColorScheme(CZColorScheme scheme) noexcept
     // Every surface's whole tree (new nodes adopt their parent's scheme, see AKNode::setColorScheme()).
     const CZColorSchemeEvent event { scheme };
 
-    for (MSurface *surface : m_surfaces)
-        CZCore::Get()->sendEvent(event, surface->scene());
+    for (auto &surface : WeakCopy(m_surfaces))
+        if (surface)
+            CZCore::Get()->sendEvent(event, surface->scene());
 
     onColorSchemeChanged.notify(scheme);
 }
 
 void MApp::updateSurfaces()
 {
-    for (MSurface *surf : m_surfaces)
+    for (auto &surf : WeakCopy(m_surfaces))
     {
-        if (surf->role() == MSurface::Role::SubSurface || surf->role() == MSurface::Role::Popup)
+        if (!surf || surf->role() == MSurface::Role::SubSurface || surf->role() == MSurface::Role::Popup)
             continue;
 
         updateSurface(surf);
@@ -447,11 +465,17 @@ void MApp::updateSurfaces()
     wl_display_flush(wl.display);
 }
 
-void MApp::updateSurface(MSurface *surf)
+void MApp::updateSurface(MSurface *surface)
 {
+    CZWeak<MSurface> surf { surface };
+
     // First handle child subsurfaces
-    for (MSubsurface *subSurf : surf->subSurfaces())
-        updateSurface((MSurface*)subSurf);
+    for (auto &subSurf : WeakCopy(surf->subSurfaces()))
+        if (subSurf)
+            updateSurface(subSurf);
+
+    if (!surf)
+        return;
 
     // Then the surface itself
     if (surf->imp()->flags.has(MSurface::Imp::PendingUpdate))
@@ -459,6 +483,10 @@ void MApp::updateSurface(MSurface *surf)
         if (!surf->wlCallback())
             surf->imp()->flags.remove(MSurface::Imp::PendingUpdate);
         surf->onUpdate();
+
+        if (!surf)
+            return;
+
         surf->imp()->tmpFlags.set(0);
     }
 
@@ -468,19 +496,20 @@ void MApp::updateSurface(MSurface *surf)
     switch (surf->role())
     {
     case MSurface::Role::Popup:
-        childPopups = &((MPopup*)surf)->imp()->childPopups;
+        childPopups = &((MPopup*)surf.get())->imp()->childPopups;
         break;
     case MSurface::Role::Toplevel:
-        childPopups = &((MToplevel*)surf)->imp()->childPopups;
+        childPopups = &((MToplevel*)surf.get())->imp()->childPopups;
         break;
     case MSurface::Role::LayerSurface:
-        childPopups = &((MLayerSurface*)surf)->imp()->childPopups;
+        childPopups = &((MLayerSurface*)surf.get())->imp()->childPopups;
         break;
     default:
         break;
     }
 
     if (childPopups)
-        for (auto &child : *childPopups)
-            updateSurface((MSurface*)child);
+        for (auto &child : WeakCopy(*childPopups))
+            if (child)
+                updateSurface(child);
 }

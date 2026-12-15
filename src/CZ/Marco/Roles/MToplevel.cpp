@@ -614,6 +614,10 @@ void MToplevel::onUpdate() noexcept
         xdg_toplevel_set_app_id(imp()->xdgToplevel, appId().c_str());
         xdg_toplevel_set_title(imp()->xdgToplevel, imp()->title.c_str());
 
+        // Unmapping resets the toplevel's state in the compositor (sizes included): sent again
+        xdg_toplevel_set_min_size(imp()->xdgToplevel, imp()->minSize.fWidth, imp()->minSize.fHeight);
+        xdg_toplevel_set_max_size(imp()->xdgToplevel, imp()->maxSize.fWidth, imp()->maxSize.fHeight);
+
         flags.add(SF::PendingFirstConfigure);
         flags.remove(SF::PendingNullCommit);
         wl_surface_attach(wlSurface(), nullptr, 0, 0);

@@ -126,6 +126,12 @@ AKButton &MDialog::addButton(const std::string &text, Role role, std::function<b
 void MDialog::open(MToplevel &parent) noexcept
 {
     setParentToplevel(&parent);
+
+    // Mapped with the size of its content (texts, buttons): else the first configure may give it
+    // less and the buttons are clipped
+    const SkISize content { minContentSize() };
+    layout().setWidth(std::max(SkScalar(content.width()), Width));
+    layout().setHeight(content.height());
     setMapped(true);
 }
 

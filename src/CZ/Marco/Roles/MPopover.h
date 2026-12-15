@@ -44,9 +44,19 @@ public:
 protected:
     void keyboardKeyEvent(const CZKeyboardKeyEvent &e) override;
 
+    /**
+     * @brief Sizes it by its content again when that changes while it's shown.
+     *
+     * Marco keeps a mapped popup at the size the compositor assigned: when nodes are added,
+     * removed or shown/hidden meanwhile, the popover asks for the size they need (and is
+     * positioned again, see MPopup).
+     */
+    void onUpdate() noexcept override;
+
 private:
     /// @cond INTERNAL
     MVibrancyView m_vibrancy { this };
+    SkISize m_contentSize { -1, -1 }; // Of the content when last sized (-1: not shown)
     /// @endcond
 };
 

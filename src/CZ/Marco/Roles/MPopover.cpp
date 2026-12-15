@@ -60,3 +60,25 @@ void MPopover::keyboardKeyEvent(const CZKeyboardKeyEvent &e)
     if (e.isPressed && e.code == KEY_ESC)
         setMapped(false);
 }
+
+void MPopover::onUpdate() noexcept
+{
+    // Like MMenu: what the content needs now, compared with the last time (not with the assigned
+    // size, which the compositor may have made smaller: asking again for it would loop)
+    if (mapped())
+    {
+        const SkISize content { minContentSize() };
+
+        if (m_contentSize.width() >= 0 && content != m_contentSize)
+        {
+            layout().setWidth(content.width());
+            layout().setHeight(content.height());
+        }
+
+        m_contentSize = content;
+    }
+    else
+        m_contentSize = { -1, -1 };
+
+    MPopup::onUpdate();
+}

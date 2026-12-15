@@ -19,7 +19,7 @@ public:
 
     std::string title;
     std::string appId; // setAppId(): empty, the app's
-    SkISize minSize, maxSize;
+    SkISize minSize { 0, 0 }, maxSize { 0, 0 }; // 0: no limit
     CZBitset<WMCapabilities> allowedCaps { WindowMenuCap | MaximizeCap | FullscreenCap | MinimizeCap };
 
     // From the last xdg_surface_configure
