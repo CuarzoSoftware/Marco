@@ -2,6 +2,7 @@
 #include <CZ/Marco/Protocols/Wayland/MWlPointer.h>
 #include <CZ/Marco/Protocols/Wayland/MWlKeyboard.h>
 #include <CZ/Marco/MApp.h>
+#include <CZ/Marco/Protocols/PointerGestures/MPointerGestures.h>
 
 using namespace CZ;
 
@@ -15,6 +16,7 @@ void MWlSeat::capabilities(void *data, wl_seat *seat, UInt32 capabilities)
     {
         app->wl.pointer.set(wl_seat_get_pointer(seat));
         wl_pointer_add_listener(app->wl.pointer, &MWlPointer::Listener, nullptr);
+        MPointerGestures::PointerCreated(); // Pinches and swipes (if the global is bound)
     }
 
     if ((capabilities & WL_SEAT_CAPABILITY_KEYBOARD) && !app->wl.keyboard)

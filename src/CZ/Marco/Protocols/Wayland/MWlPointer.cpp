@@ -1,3 +1,4 @@
+#include <CZ/Marco/Private/MHelpTagPrivate.h>
 #include <CZ/Marco/Protocols/Wayland/MWlPointer.h>
 #include <CZ/Marco/Protocols/CursorShape/cursor-shape-v1-client.h>
 #include <CZ/Marco/Roles/MSurface.h>
@@ -33,6 +34,7 @@ void MWlPointer::leave(void *data, wl_pointer *pointer, UInt32 serial, wl_surfac
     e.serial = serial;
 
     CZCore::Get()->sendEvent(e, *AKApp::Get());
+    MHelpTagInput::Left();
 }
 
 void MWlPointer::motion(void *data, wl_pointer *pointer, UInt32 time, wl_fixed_t x, wl_fixed_t y)
@@ -46,6 +48,7 @@ void MWlPointer::motion(void *data, wl_pointer *pointer, UInt32 time, wl_fixed_t
     e.pos.fY = wl_fixed_to_double(y);
 
     CZCore::Get()->sendEvent(e, *AKApp::Get());
+    MHelpTagInput::PointerMoved(); // After the scene found what's under it
 }
 
 void MWlPointer::button(void *data, wl_pointer *pointer, UInt32 serial, UInt32 time, UInt32 button, UInt32 state)
@@ -60,6 +63,9 @@ void MWlPointer::button(void *data, wl_pointer *pointer, UInt32 serial, UInt32 t
     e.pressed = state == WL_POINTER_BUTTON_STATE_PRESSED;
 
     CZCore::Get()->sendEvent(e, *AKApp::Get());
+
+    if (e.pressed)
+        MHelpTagInput::Pressed();
 
     /*
     auto &p { app()->pointer() };

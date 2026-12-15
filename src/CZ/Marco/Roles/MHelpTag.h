@@ -5,7 +5,9 @@
 #include <CZ/AK/Nodes/AKText.h>
 #include <CZ/Core/CZTimer.h>
 #include <CZ/Core/CZWeak.h>
+#include <functional>
 #include <string>
+#include <utility>
 
 /**
  * @brief The small tag macOS shows over a control the pointer rests on (a help tag): its name,
@@ -15,9 +17,19 @@
  * It's purely visual: a popup without a grab, so it never gets the keyboard focus, and with an
  * empty input region, so the pointer goes through it (the control below keeps the pointer focus).
  *
- * Call rest() on every pointer move over a control that has one: it hides the tag and shows it
- * again once the pointer stays still for DelayMs, below and right of it. hide() when the pointer
- * leaves or presses.
+ * The simplest way: give controls one with Set() (or SetDynamic()). Marco then shows the shared tag
+ * (Shared()) by itself: once the pointer rests DelayMs on a control that has one (or on a child of
+ * it), and hides it when the pointer moves, leaves the window, or a button or a key is pressed (not
+ * again until it moves).
+ *
+ * @code
+ * MHelpTag::Set(&zoomInButton, "Zoom In", "⌃+");
+ * MHelpTag::SetDynamic(&toolButton, [this]{ return std::pair { toolName(), toolKey() }; });
+ * @endcode
+ *
+ * Or by hand: call rest() on every pointer move over a control that has one: it hides the tag and
+ * shows it again once the pointer stays still for DelayMs, below and right of it. hide() when the
+ * pointer leaves or presses.
  *
  * @code
  * void MyButton::pointerMoveEvent(const CZPointerMoveEvent &e) { tag.rest(*this, "Pointer Tool", "T"); }
@@ -31,6 +43,21 @@ public:
     static constexpr Int32 OffsetY { 18 };     ///< Below the pointer's hotspot (past the arrow)
 
     MHelpTag() noexcept;
+
+    /// A tag's text and its key (empty if none).
+    using Tip = std::pair<std::string, std::string>;
+
+    /**
+     * @brief Gives @p node a help tag: @p text, and its key @p shortcut (e.g. "⌃+"). Empty text
+     *        removes it. Shown by Marco (see the class description), also over its children.
+     */
+    static void Set(AKNode *node, std::string text, std::string shortcut = {}) noexcept;
+
+    /// A help tag that changes (asked each time it's about to be shown); an empty text: none now.
+    static void SetDynamic(AKNode *node, std::function<Tip()> tip) noexcept;
+
+    /// The tag Marco shows for Set() (never destroyed: it may outlive the windows).
+    static MHelpTag &Shared() noexcept;
 
     /**
      * @brief The pointer moved over @p node (or is over it): hides the tag, then shows @p text and

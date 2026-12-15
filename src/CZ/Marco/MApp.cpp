@@ -16,6 +16,7 @@
 #include <CZ/Marco/Private/MFreezeWatchdog.h>
 
 #include <CZ/Core/CZCore.h>
+#include <CZ/Core/CZBus.h>
 #include <CZ/Core/Events/CZColorSchemeEvent.h>
 #include <systemd/sd-bus.h>
 #include <CZ/Ream/RCore.h>
@@ -36,6 +37,36 @@ using namespace CZ;
 
 std::weak_ptr<MApp> m_app;
 
+// The app id, owned as a name on the session bus (like GApplication does): the dock sees the app
+// started even before it shows a window, and the compositor which connection is the app's (e.g. to
+// show its menus while another process shows a dialog for it, see Crystals). On cz-core's shared
+// connection, Heaven's too. Another instance of the app doesn't get it (only the first one).
+static std::shared_ptr<CZBus> s_appIdBus;
+static std::string s_ownedAppId;
+
+static void OwnAppId(const std::string &appId) noexcept
+{
+    if (appId == s_ownedAppId)
+        return;
+
+    if (!s_appIdBus)
+        s_appIdBus = CZBus::GetOrMakeUser();
+
+    if (!s_appIdBus)
+        return;
+
+    if (!s_ownedAppId.empty())
+        sd_bus_release_name_async(s_appIdBus->bus(), nullptr, s_ownedAppId.c_str(), nullptr, nullptr);
+
+    s_ownedAppId = appId;
+
+    // Not a valid bus name (e.g. "my-app"): nothing to own
+    if (!appId.empty() && sd_bus_request_name_async(s_appIdBus->bus(), nullptr, appId.c_str(), 0, nullptr, nullptr) < 0)
+        s_ownedAppId.clear();
+
+    sd_bus_flush(s_appIdBus->bus());
+}
+
 std::shared_ptr<MApp> MApp::Make(const MOptions &options) noexcept
 {
     if (auto app = m_app.lock())
@@ -49,6 +80,12 @@ std::shared_ptr<MApp> MApp::Make(const MOptions &options) noexcept
         MLog(CZFatal, CZLN, "Failed to create MApp");
         return {};
     }
+
+    OwnAppId(app->appId());
+    app->onAppIdChanged.subscribe(app.get(), []{
+        if (auto app { MApp::Get() })
+            OwnAppId(app->appId());
+    });
 
     return app;
 }

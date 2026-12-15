@@ -18,6 +18,7 @@ public:
     MToplevel &obj;
 
     std::string title;
+    std::string appId; // setAppId(): empty, the app's
     SkISize minSize, maxSize;
     CZBitset<WMCapabilities> allowedCaps { WindowMenuCap | MaximizeCap | FullscreenCap | MinimizeCap };
 

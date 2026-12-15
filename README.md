@@ -11,11 +11,20 @@
 
 > This project is part of the [Cuarzo Framework](https://github.com/CuarzoSoftware/Cuarzo). Follow the instructions there to build and install it.
 
-**Ream** is a C++ library for building Wayland applications.
+**Marco** is a C++ library for building Wayland applications, built on [Kay](https://github.com/CuarzoSoftware/Kay).
 
-### Supported Roles
+### Supported Surface Types
 
-* `wl_subsurface`
-* `xdg_toplevel`
-* `xdg_popup`
-* `wlr_layer_shell`
+| Class                 | Role                                      | What it is                                                              |
+| --------------------- | ----------------------------------------- | ----------------------------------------------------------------------- |
+| `MToplevel`           | `xdg_toplevel`                            | A window: maximized, fullscreen, minimized, with decorations and more   |
+| `MDialog`             | `xdg_toplevel` (with a parent)            | A dialog attached to its parent window, like macOS's sheets and alerts  |
+| `MPopup`              | `xdg_popup`                               | A popup positioned relative to a toplevel, another popup or a layer surface |
+| `MMenu`               | `xdg_popup`                               | A popup menu with a blurred background and rounded corners              |
+| `MPopover`            | `xdg_popup`                               | A panel of controls popping up from a button                            |
+| `MTooltip`            | `xdg_popup`                               | A popup with a rounded caret pointing at its parent                     |
+| `MHelpTag`            | `xdg_popup`                               | The tag shown over a control the pointer rests on (its name and key)    |
+| `MSubsurface`         | `wl_subsurface`                           | A surface within another                                                |
+| `MLayerSurface`       | `zwlr_layer_surface_v1`                   | Shell components: docks, top bars, notifications, wallpapers...         |
+| `MSessionLockSurface` | `ext_session_lock_surface_v1`             | A surface shown on a screen while the session is locked                 |
+| `MDND`                | `wl_data_device` drag icon                | A drag & drop session started by the app, and its icon                  |

@@ -2,8 +2,125 @@
 #include <CZ/Marco/Nodes/MShadowDecorations.h>
 #include <CZ/AK/AKApp.h>
 #include <CZ/AK/AKScene.h>
+#include <CZ/Marco/Private/MHelpTagPrivate.h>
+#include <unordered_map>
 
 using namespace CZ;
+
+namespace
+{
+    struct Entry
+    {
+        CZWeak<AKNode> node; // To tell a node gone from another made at the same address
+        std::function<MHelpTag::Tip()> tip;
+    };
+
+    std::unordered_map<const AKNode*, Entry> &Entries() noexcept
+    {
+        static auto *entries { new std::unordered_map<const AKNode*, Entry>() };
+        return *entries;
+    }
+
+    // The node with a tag under the pointer (or the nearest parent of it with one)
+    AKNode *TipNode(MHelpTag::Tip &tip) noexcept
+    {
+        auto &entries { Entries() };
+
+        if (entries.empty())
+            return nullptr;
+
+        auto app { AKApp::Get() };
+        AKScene *scene { app ? app->pointer().focus() : nullptr };
+        AKNode *node { scene ? scene->pointerFocus() : nullptr };
+
+        for (; node; node = node->parent())
+        {
+            const auto it { entries.find(node) };
+
+            if (it == entries.end())
+                continue;
+
+            if (it->second.node.get() != node)
+            {
+                entries.erase(it);
+                continue;
+            }
+
+            tip = it->second.tip();
+
+            if (!tip.first.empty())
+                return node;
+        }
+
+        return nullptr;
+    }
+
+    SkPoint LastPos { -1e9f, -1e9f };
+    CZWeak<AKNode> LastNode;
+}
+
+void MHelpTag::Set(AKNode *node, std::string text, std::string shortcut) noexcept
+{
+    if (!node)
+        return;
+
+    if (text.empty())
+    {
+        Entries().erase(node);
+        return;
+    }
+
+    SetDynamic(node, [tip = Tip { std::move(text), std::move(shortcut) }]{ return tip; });
+}
+
+void MHelpTag::SetDynamic(AKNode *node, std::function<Tip()> tip) noexcept
+{
+    if (node)
+        Entries()[node] = { CZWeak<AKNode>(node), std::move(tip) };
+}
+
+MHelpTag &MHelpTag::Shared() noexcept
+{
+    static auto *tag { new MHelpTag() };
+    return *tag;
+}
+
+void MHelpTagInput::PointerMoved() noexcept
+{
+    if (Entries().empty())
+        return;
+
+    MHelpTag::Tip tip;
+    AKNode *node { TipNode(tip) };
+    const SkPoint pos { AKApp::Get()->pointer().pos() };
+
+    if (pos == LastPos && node == LastNode.get())
+        return;
+
+    LastPos = pos;
+    LastNode.reset(node);
+
+    // A move: hidden, and shown once the pointer rests (if it's on one)
+    if (!node)
+        MHelpTag::Shared().hide();
+    else
+        MHelpTag::Shared().rest(*node, tip.first, tip.second);
+}
+
+void MHelpTagInput::Pressed() noexcept
+{
+    if (!Entries().empty())
+        MHelpTag::Shared().hide();
+}
+
+void MHelpTagInput::Left() noexcept
+{
+    if (Entries().empty())
+        return;
+
+    LastNode.reset();
+    MHelpTag::Shared().hide();
+}
 
 MHelpTag::MHelpTag() noexcept : MPopup(),
     m_label("", this),

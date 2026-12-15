@@ -81,6 +81,7 @@ header_dirs = [
   ['./src/CZ/Marco/Protocols/XdgOutput', 'Protocols/XdgOutput'],
   ['./src/CZ/Marco/Protocols/XdgActivation', 'Protocols/XdgActivation'],
   ['./src/CZ/Marco/Protocols/XdgForeign', 'Protocols/XdgForeign'],
+  ['./src/CZ/Marco/Protocols/PointerGestures', 'Protocols/PointerGestures'],
 ]
 
 foreach header_dir : header_dirs

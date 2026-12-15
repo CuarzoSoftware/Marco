@@ -11,6 +11,7 @@
 #include <CZ/Marco/Protocols/LvrSvgPath/lvr-svg-path-client.h>
 #include <CZ/Marco/Protocols/WlrLayerShell/wlr-layer-shell-unstable-v1-client.h>
 #include <CZ/Marco/Protocols/CursorShape/cursor-shape-v1-client.h>
+#include <CZ/Marco/Protocols/PointerGestures/MPointerGestures.h>
 #include <CZ/Marco/Protocols/XdgActivation/xdg-activation-v1-client.h>
 #include <CZ/Marco/Protocols/XdgForeign/xdg-foreign-unstable-v2-client.h>
 #include <CZ/Marco/Protocols/ImageCapture/ext-image-capture-source-v1-client.h>
@@ -133,6 +134,10 @@ void MWlRegistry::global(void *data, wl_registry *registry, UInt32 name, const c
     else if (!wl.cursorShapeManager && strcmp(interface, wp_cursor_shape_manager_v1_interface.name) == 0)
     {
         wl.cursorShapeManager.set(wl_registry_bind(registry, name, &wp_cursor_shape_manager_v1_interface, version), name);
+    }
+    else if (MPointerGestures::Bind(registry, name, interface, version))
+    {
+        // Touchpad pinches and swipes
     }
     else if (!wl.activation && strcmp(interface, xdg_activation_v1_interface.name) == 0)
     {

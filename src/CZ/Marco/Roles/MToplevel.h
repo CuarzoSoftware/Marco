@@ -120,6 +120,8 @@ public:
      * of the new state via `windowStateEvent()` and `onStatesChanged`.
      *
      * @param maximized If `true`, the window will be maximized, if `false`, it will be unmaximized.
+     *
+     * Before the window is mapped it's asked too: its first configure then already has the state.
      * @see suggestedSizeChanged(), windowStateEvent(), onStatesChanged
      */
     void setMaximized(bool maximized) noexcept;
@@ -140,6 +142,8 @@ public:
      * of the new state via `windowStateEvent()` and `onStatesChanged`.
      *
      * @param fullscreen If `true`, the window will be set to fullscreen, if `false`, it will exit fullscreen mode.
+     *
+     * Before the window is mapped it's asked too: its first configure then already has the state.
      * @param screen The screen on which to display the window in fullscreen mode. If `nullptr`, the compositor will choose the screen.
      * @see suggestedSizeChanged(), windowStateEvent(), onStatesChanged
      */
@@ -248,6 +252,18 @@ public:
      * @return The current window title.
      */
     const std::string &title() const noexcept;
+
+    /**
+     * @brief The app id of this window, if it isn't the app's (MApp::appId()).
+     *
+     * E.g. a dialog shown for another app (a portal's file chooser): the compositor and the dock
+     * take it as that app's window (its menus show while it's active, see Crystals). Empty (the
+     * default): the app's.
+     */
+    void setAppId(const std::string &appId) noexcept;
+
+    /// The app id the compositor gets: setAppId()'s, or the app's.
+    const std::string &appId() const noexcept;
 
     /**
      * @brief Retrieves the compositor's supported window management capabilities.

@@ -169,7 +169,13 @@ public:
     /** @brief Background blur masks supported by the compositor (NoMaskCap if unknown). */
     CZBitset<MaskingCapabilities> maskingCapabilities() const noexcept { return m_maskingcaps; }
 
-    /** @brief The app ID (e.g. `org.example.app`), sent to the compositor for every MToplevel. */
+    /**
+     * @brief The app ID (e.g. `org.example.app`), sent to the compositor for every MToplevel.
+     *
+     * It's also owned as a name on the session bus (by the first instance of the app, like
+     * GApplication does), on cz-core's shared connection (CZBus::GetOrMakeUser()): e.g. the dock
+     * knows the app started before it shows a window.
+     */
     const std::string &appId() const noexcept { return m_appId; }
 
     /** @brief Sets the app ID, updating existing toplevels (notifies onAppIdChanged). */

@@ -1,3 +1,4 @@
+#include <CZ/Marco/Private/MHelpTagPrivate.h>
 #include <CZ/Core/Events/CZKeyboardEnterEvent.h>
 #include <CZ/Core/Events/CZKeyboardKeyEvent.h>
 #include <CZ/Marco/Roles/MSurface.h>
@@ -87,6 +88,9 @@ void MWlKeyboard::key(void *data, wl_keyboard *keyboard, UInt32 serial, UInt32 t
     e.isPressed = state == WL_KEYBOARD_KEY_STATE_PRESSED;
     keymap->feed(e);
     CZCore::Get()->sendEvent(e, *AKApp::Get());
+
+    if (e.isPressed)
+        MHelpTagInput::Pressed();
 }
 
 void MWlKeyboard::modifiers(void *data, wl_keyboard *keyboard, UInt32 serial, UInt32 depressed, UInt32 latched, UInt32 locked, UInt32 group)

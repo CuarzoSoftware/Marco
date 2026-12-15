@@ -16,10 +16,12 @@ namespace CZ
     class MSubsurface;
 
     class MMenu;
+    class MPopover;
     class MTooltip;
     class MHelpTag;
     class MDND;
     class MDNDOffer;
+    class MFileChooser;
     struct MWlDataDevice;
 
     class MTheme;

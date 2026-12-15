@@ -1,0 +1,53 @@
+#ifndef CZ_MPOPOVER_H
+#define CZ_MPOPOVER_H
+
+#include <CZ/Marco/Roles/MPopup.h>
+#include <CZ/Marco/Nodes/MVibrancyView.h>
+#include <CZ/AK/Nodes/AKContainer.h>
+
+/**
+ * @brief A panel of controls that pops up from a button, like macOS's popovers (e.g. Preview's
+ *        color and shape style pickers, Safari's downloads).
+ *
+ * Its background is blurred (vibrancy, the Popover material), or the window background color
+ * where the compositor doesn't blur, with rounded corners and a shadow. The app adds its controls
+ * to content (a padded column), which sizes the popover.
+ *
+ * Open it under a node with popup() (usually from a click, whose event grabs it: clicking outside
+ * closes it, as does Escape). It stays open while the user uses its controls; the app closes it
+ * with setMapped(false) when a choice ends it (e.g. a color was picked).
+ *
+ * @code
+ * MPopover popover;
+ * AKSlider slider { &popover.content };
+ * slider.layout().setWidth(200.f);
+ * button.onClick.subscribe(&popover, [&](const CZPointerButtonEvent &e){ popover.popup(button, &e); });
+ * @endcode
+ */
+class CZ::MPopover : public MPopup
+{
+public:
+    /** @brief Creates the popover (unmapped). */
+    MPopover() noexcept;
+
+    static constexpr SkScalar Padding { 12.f }; ///< Around content
+
+    /**
+     * @brief Opens it below @p anchor (centered on it; above if it doesn't fit), grabbing the
+     *        pointer with @p grab (usually the click that opened it): clicking outside closes it.
+     */
+    void popup(const AKNode &anchor, const CZInputEvent *grab = nullptr) noexcept;
+
+    /** @brief Where the app adds its controls (a column, padded by Padding). */
+    AKContainer content { YGFlexDirectionColumn, false, this };
+
+protected:
+    void keyboardKeyEvent(const CZKeyboardKeyEvent &e) override;
+
+private:
+    /// @cond INTERNAL
+    MVibrancyView m_vibrancy { this };
+    /// @endcond
+};
+
+#endif // CZ_MPOPOVER_H

@@ -37,10 +37,10 @@ MToplevel::MToplevel() noexcept : MSurface(Role::Toplevel)
     xdg_surface_add_listener(imp()->xdgSurface, &Imp::xdgSurfaceListener, this);
     imp()->xdgToplevel = xdg_surface_get_toplevel(imp()->xdgSurface);
     xdg_toplevel_add_listener(imp()->xdgToplevel, &Imp::xdgToplevelListener, this);
-    xdg_toplevel_set_app_id(imp()->xdgToplevel, app->appId().c_str());
+    xdg_toplevel_set_app_id(imp()->xdgToplevel, appId().c_str());
 
     app->onAppIdChanged.subscribe(this, [this](){
-        xdg_toplevel_set_app_id(imp()->xdgToplevel, MApp::Get()->appId().c_str());
+        xdg_toplevel_set_app_id(imp()->xdgToplevel, appId().c_str());
     });
 
     onMappedChanged.subscribe(this, [this](){
@@ -100,7 +100,9 @@ MToplevel::~MToplevel() noexcept
 
 void MToplevel::setMaximized(bool maximized) noexcept
 {
-    if (!wmCapabilities().has(MaximizeCap))
+    // Before it's mapped the capabilities aren't known yet (they come with the first configure):
+    // asked anyway, so the first configure already has the state (e.g. a window reopened as it was)
+    if (mapped() && !wmCapabilities().has(MaximizeCap))
         return;
 
     if (maximized)
@@ -116,7 +118,9 @@ bool MToplevel::maximized() const noexcept
 
 void MToplevel::setFullscreen(bool fullscreen, MScreen *screen) noexcept
 {
-    if (!wmCapabilities().has(FullscreenCap))
+    // Before it's mapped the capabilities aren't known yet (they come with the first configure):
+    // asked anyway, so the first configure already has the state (e.g. a window reopened as it was)
+    if (mapped() && !wmCapabilities().has(FullscreenCap))
         return;
 
     if (fullscreen)
@@ -230,6 +234,22 @@ const std::string &MToplevel::title() const noexcept
     return imp()->title;
 }
 
+void MToplevel::setAppId(const std::string &appId) noexcept
+{
+    if (imp()->appId == appId)
+        return;
+
+    imp()->appId = appId;
+
+    if (imp()->xdgToplevel)
+        xdg_toplevel_set_app_id(imp()->xdgToplevel, this->appId().c_str());
+}
+
+const std::string &MToplevel::appId() const noexcept
+{
+    return imp()->appId.empty() ? MApp::Get()->appId() : imp()->appId;
+}
+
 CZBitset<MToplevel::WMCapabilities> MToplevel::wmCapabilities() const noexcept
 {
     return imp()->currentWMCaps;
@@ -322,8 +342,8 @@ bool MToplevel::activate(const std::string &token) noexcept
     if (serial != 0)
         xdg_activation_token_v1_set_serial(request->token, serial, app->wl.seat);
 
-    if (!app->appId().empty())
-        xdg_activation_token_v1_set_app_id(request->token, app->appId().c_str());
+    if (!appId().empty())
+        xdg_activation_token_v1_set_app_id(request->token, appId().c_str());
 
     xdg_activation_token_v1_set_surface(request->token, wlSurface());
     xdg_activation_token_v1_commit(request->token);
@@ -591,7 +611,7 @@ void MToplevel::onUpdate() noexcept
         if (maximized())
             xdg_toplevel_set_maximized(imp()->xdgToplevel);
 
-        xdg_toplevel_set_app_id(imp()->xdgToplevel, app->appId().c_str());
+        xdg_toplevel_set_app_id(imp()->xdgToplevel, appId().c_str());
         xdg_toplevel_set_title(imp()->xdgToplevel, imp()->title.c_str());
 
         flags.add(SF::PendingFirstConfigure);
