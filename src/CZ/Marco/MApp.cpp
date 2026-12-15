@@ -126,18 +126,54 @@ void MApp::exit(int code) noexcept
     update(); // Wake the loop if it's waiting
 }
 
+/// The connection is gone (the compositor quit, or closed it after a protocol error): the app
+/// can't go on. Said plainly (always, whatever the log level), since nothing else tells why the app
+/// went away, and not left spinning on a hung up fd.
+[[noreturn]] static void ConnectionLost(wl_display *display) noexcept
+{
+    const int error { wl_display_get_error(display) };
+
+    if (error == EPROTO)
+    {
+        const wl_interface *interface {};
+        UInt32 id { 0 };
+        const UInt32 code { wl_display_get_protocol_error(display, &interface, &id) };
+        fprintf(stderr, "Marco: Wayland protocol error %u on %s#%u, exiting\n", code, interface ? interface->name : "unknown", id);
+    }
+    else
+        fprintf(stderr, "Marco: lost the Wayland connection (%s), exiting\n", error ? strerror(error) : "closed");
+
+    _exit(1);
+}
+
 int MApp::dispatch(int timeoutMs) noexcept
 {
     if (!m_running)
         return 0;
 
-    // Events for the main queue the GL driver read off the socket (see the fd's callback in init()):
-    // the fd won't wake the loop for them
-    if (wl.display && wl_display_dispatch_pending(wl.display) > 0)
+    // Events for the main queue the GL driver read off the socket: the fd won't wake the loop for
+    // them. Until there are none (drawing may read more), and then no other thread can read the
+    // socket while this one waits (prepare_read): the driver's threads do, and one of them taking
+    // what came for the main queue left the loop asleep until the next event.
+    bool reading { false };
+
+    while (wl.display && m_running)
     {
+        if (wl_display_prepare_read(wl.display) == 0)
+        {
+            reading = true;
+            break;
+        }
+
+        if (wl_display_dispatch_pending(wl.display) < 0)
+            ConnectionLost(wl.display);
+
         updateSurfaces();
         MWlPointer::SetCursorFromFocus();
     }
+
+    if (reading)
+        wl_display_flush(wl.display);
 
     pollfd pollfd {
         .fd = m_core->fd(),
@@ -147,9 +183,26 @@ int MApp::dispatch(int timeoutMs) noexcept
 
     const int ret { poll(&pollfd, 1, timeoutMs) };
 
+    if (reading)
+    {
+        struct pollfd socket { .fd = wl_display_get_fd(wl.display), .events = POLLIN, .revents = 0 };
+
+        if (ret == 1 && poll(&socket, 1, 0) > 0 && (socket.revents & POLLIN))
+        {
+            if (wl_display_read_events(wl.display) < 0)
+                ConnectionLost(wl.display);
+        }
+        else
+            wl_display_cancel_read(wl.display); // Hung up: told by the fd's callback (see init())
+    }
+
     if (ret == 1)
     {
         MFreezeWatchdog::Busy();
+
+        if (wl.display && wl_display_dispatch_pending(wl.display) < 0)
+            ConnectionLost(wl.display);
+
         m_core->dispatch(0);
         updateSurfaces();
         MWlPointer::SetCursorFromFocus();
@@ -204,24 +257,7 @@ bool MApp::init() noexcept
     CZ::setTheme(new MTheme());
 
     m_source = CZEventSource::Make(wl_display_get_fd(wl.display), POLLIN, CZOwn::Borrow, [this](auto, auto, auto) {
-        // The connection is gone (the compositor quit, or closed it after a protocol error): the
-        // app can't go on. Said plainly (always, whatever the log level), since nothing else tells
-        // why the app went away, and not left spinning on a hung up fd.
-        const auto lost = [this]{
-            const int error { wl_display_get_error(wl.display) };
-
-            if (error == EPROTO)
-            {
-                const wl_interface *interface {};
-                UInt32 id { 0 };
-                const UInt32 code { wl_display_get_protocol_error(wl.display, &interface, &id) };
-                fprintf(stderr, "Marco: Wayland protocol error %u on %s#%u, exiting\n", code, interface ? interface->name : "unknown", id);
-            }
-            else
-                fprintf(stderr, "Marco: lost the Wayland connection (%s), exiting\n", error ? strerror(error) : "closed");
-
-            _exit(1);
-        };
+        const auto lost = [this]{ ConnectionLost(wl.display); };
 
         // Never blocks. wl_display_dispatch() would: the GL driver reads the socket too (for its
         // own queue, while swapping buffers), so what made the fd readable may already be gone,

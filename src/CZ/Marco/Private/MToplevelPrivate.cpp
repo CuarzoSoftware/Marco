@@ -74,6 +74,12 @@ void MToplevel::Imp::xdg_surface_configure(void *data, xdg_surface */*xdgSurface
 {
     auto &role { *static_cast<MToplevel*>(data) };
 
+    /* Sent before the compositor got the null commit that unmapped it (e.g. it was activated as it
+     * closed): unmapping reset the toplevel, so this serial isn't valid anymore and acking it is a
+     * protocol error ("wrong configure serial"). The next map gets a configure of its own. */
+    if (role.MSurface::imp()->flags.has(MSurface::Imp::PendingNullCommit))
+        return;
+
     if (!role.MSurface::imp()->flags.has(MSurface::Imp::UserMapped))
     {
         xdg_surface_ack_configure(role.imp()->xdgSurface, serial);
