@@ -141,16 +141,10 @@ AKButton &MDialog::addButton(const std::string &text, Role role, std::function<b
     b->button->layout().setMinWidth(72.f);
 
     // The default one with the accent color, the others plain (like macOS)
-    if (role == Role::Default)
-    {
-        b->button->setBackgroundColor(AKTheme::ControlAccent);
-        b->button->setContentColor(AKTheme::White);
-    }
-    else
-    {
+    b->button->setStyle(role == Role::Default ? AKButton::Style::Accent : AKButton::Style::Secondary);
+
+    if (role != Role::Default)
         b->button->setBackgroundColor(CZAdaptiveColor(0x1F000000, 0x2EFFFFFF)); // Translucent: visible over the blur
-        b->button->setContentColor(AKTheme::ControlText);
-    }
 
     Button *raw { b.get() };
     b->button->onClick.subscribe(this, [this, raw](const auto &){ trigger(*raw); });
