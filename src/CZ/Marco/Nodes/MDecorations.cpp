@@ -6,8 +6,7 @@ using namespace CZ;
 
 MDecorations::MDecorations() noexcept : AKRenderable(RenderableHint::Image)
 {
-    SkRegion empty;
-    setInputRegion(&empty);
+    setPassive();
     layout().setPositionType(YGPositionTypeAbsolute);
     layout().setPosition(YGEdgeLeft, 0.f);
     layout().setPosition(YGEdgeTop, 0.f);

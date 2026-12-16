@@ -101,7 +101,6 @@ private:
     protected:
         void pointerEnterEvent(const CZPointerEnterEvent &event) override;
         void pointerLeaveEvent(const CZPointerLeaveEvent &event) override;
-        void colorSchemeEvent(const CZColorSchemeEvent &event) override;
     };
 
     /// Shows the items from @p offset (clamped), the arrows where there's more.

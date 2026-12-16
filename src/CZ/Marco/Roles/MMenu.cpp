@@ -6,7 +6,6 @@
 #include <CZ/AK/AKTheme.h>
 #include <CZ/Core/CZTime.h>
 #include <CZ/Core/Events/CZPointerScrollEvent.h>
-#include <CZ/Core/Events/CZColorSchemeEvent.h>
 #include <algorithm>
 
 using namespace CZ;
@@ -19,8 +18,7 @@ MMenu::MMenu() noexcept : MPopup()
     setBorderRadius(CZBorderRadius::Make(8));
 
     // The blur behind everything, the items (the slot) sizing the menu
-    const SkRegion empty;
-    m_vibrancy.setInputRegion(&empty);
+    m_vibrancy.setPassive();
     m_vibrancy.layout().setPositionType(YGPositionTypeAbsolute);
     m_vibrancy.layout().setPosition(YGEdgeLeft, 0.f);
     m_vibrancy.layout().setPosition(YGEdgeTop, 0.f);
@@ -233,8 +231,7 @@ MMenu::ScrollArrow::ScrollArrow(bool up, AKNode *parent) noexcept :
     AKContainer(YGFlexDirectionRow, false, parent),
     icon(up ? "expand_less" : "expand_more", 14, this)
 {
-    const SkRegion empty;
-    icon.setInputRegion(&empty);
+    icon.setPassive();
     layout().setPositionType(YGPositionTypeAbsolute);
     layout().setPosition(YGEdgeLeft, 0.f);
     layout().setPosition(up ? YGEdgeTop : YGEdgeBottom, 0.f);
@@ -242,7 +239,7 @@ MMenu::ScrollArrow::ScrollArrow(bool up, AKNode *parent) noexcept :
     layout().setHeight(ScrollArrowHeight);
     layout().setJustifyContent(YGJustifyCenter);
     layout().setAlignItems(YGAlignCenter);
-    icon.setColor(AKTheme::Label.resolve(colorScheme()));
+    icon.setColor(AKTheme::Label);
     setVisible(false);
 }
 
@@ -260,12 +257,6 @@ void MMenu::ScrollArrow::pointerLeaveEvent(const CZPointerLeaveEvent &event)
 
     if (onHoverChanged)
         onHoverChanged(false);
-}
-
-void MMenu::ScrollArrow::colorSchemeEvent(const CZColorSchemeEvent &event)
-{
-    AKContainer::colorSchemeEvent(event);
-    icon.setColor(AKTheme::Label.resolve(event.scheme));
 }
 
 MMenu::~MMenu()

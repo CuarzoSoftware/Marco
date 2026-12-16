@@ -15,8 +15,7 @@ MMenuView::MMenuView(AKNode *parent) noexcept :
     layout().setAlignItems(YGAlignStretch);
     layout().setMinWidth(160.f);
 
-    SkRegion empty;
-    selectionOutline.setInputRegion(&empty);
+    selectionOutline.setPassive();
     selectionOutline.layout().setPositionType(YGPositionTypeAbsolute);
 
     onChildAdded.subscribe(this, [this](AKNode *, AKNode *){ itemsChanged(); });

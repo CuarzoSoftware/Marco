@@ -18,8 +18,7 @@ MDialog::MDialog(const std::string &titleText, const std::string &messageText) n
     setBlurMaterial(MBlurMaterial::Popover);
     layout().setWidth(Width);
 
-    const SkRegion empty;
-    background.setInputRegion(&empty);
+    background.setPassive();
     background.setDisabledColor(AKTheme::WindowBackground);
     background.layout().setPositionType(YGPositionTypeAbsolute);
     background.layout().setPosition(YGEdgeLeft, 0.f);

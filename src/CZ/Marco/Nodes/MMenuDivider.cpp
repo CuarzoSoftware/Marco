@@ -12,8 +12,7 @@ MMenuDivider::MMenuDivider(AKNode *parent) noexcept :
     layout().setMargin(YGEdgeVertical, 4.f);
     layout().setPadding(YGEdgeHorizontal, 10.f);
 
-    SkRegion empty;
-    line.setInputRegion(&empty);
+    line.setPassive();
     line.layout().setHeight(1.f);
     itemReady();
 }

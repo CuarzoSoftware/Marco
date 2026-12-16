@@ -140,7 +140,7 @@ bool MSurface::Imp::updateBlurOpacity(bool scheduleCommit) noexcept
     if (!backgroundBlur || wl_proxy_get_version((wl_proxy*)backgroundBlur) < 2)
         return false;
 
-    const wl_fixed_t opacity { wl_fixed_from_double(std::clamp(blurOpacity * obj.opacity(), 0.f, 1.f)) };
+    const wl_fixed_t opacity { wl_fixed_from_double(std::clamp(blurOpacity * obj.effectiveOpacity(), 0.f, 1.f)) };
 
     if (opacity == sentBlurOpacity)
         return false;

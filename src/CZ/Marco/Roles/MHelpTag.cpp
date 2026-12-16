@@ -141,8 +141,8 @@ MHelpTag::MHelpTag() noexcept : MPopup(),
     layout().setGap(YGGutterColumn, 8.f);
 
     const SkRegion empty;
-    m_label.setInputRegion(&empty);
-    m_key.setInputRegion(&empty);
+    m_label.setPassive();
+    m_key.setPassive();
     m_label.setFontSize(11.f);
     m_key.setFontSize(11.f);
     setColors(CZAdaptiveColor(DefaultFill, DefaultFill), CZAdaptiveColor(0xFF000000, 0xFF000000), CZAdaptiveColor(0x99000000, 0x99000000));

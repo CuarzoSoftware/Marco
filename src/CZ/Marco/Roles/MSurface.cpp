@@ -435,7 +435,7 @@ void MSurface::HandleBackgroundBlur(MSurface &window) noexcept
 
     if (window.MSurface::imp()->backgroundBlur/* && app->wl.svgPathManager*/)
     {
-        if (window.vibrancyState() == AKVibrancyState::Enabled && (SkColorGetA(window.m_color) < 255 || window.opacity() < 1.f))
+        if (window.vibrancyState() == AKVibrancyState::Enabled && (SkColorGetA(window.m_color) < 255 || window.effectiveOpacity() < 1.f))
         {
             std::vector<MVibrancyView*> vibrancyViews;
             vibrancyViews.reserve(10);
@@ -446,7 +446,7 @@ void MSurface::HandleBackgroundBlur(MSurface &window) noexcept
             for (MVibrancyView *view : vibrancyViews)
             {
                 // Hidden or fully transparent views don't request blur.
-                if (!view->visible() || view->opacity() <= 0.f)
+                if (!view->visible() || view->effectiveOpacity() <= 0.f)
                     continue;
 
                 wl_region_add(region, view->worldRect().x(), view->worldRect().y(), view->worldRect().width(), view->worldRect().height());

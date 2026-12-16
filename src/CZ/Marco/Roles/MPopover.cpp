@@ -16,8 +16,7 @@ MPopover::MPopover() noexcept : MPopup()
     setBorderRadius(CZBorderRadius::Make(10));
 
     // The blur behind everything, the content sizing the popover
-    const SkRegion empty;
-    m_vibrancy.setInputRegion(&empty);
+    m_vibrancy.setPassive();
     m_vibrancy.setDisabledColor(AKTheme::WindowBackground);
     m_vibrancy.layout().setPositionType(YGPositionTypeAbsolute);
     m_vibrancy.layout().setPosition(YGEdgeLeft, 0.f);

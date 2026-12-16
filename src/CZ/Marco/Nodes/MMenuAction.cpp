@@ -37,14 +37,13 @@ MMenuAction::MMenuAction(const std::string &text, AKNode *parent) noexcept :
     layout().setPadding(YGEdgeHorizontal, 10.f);
     layout().setGap(YGGutterAll, 6.f);
 
-    SkRegion empty;
-    check.setInputRegion(&empty);
+    check.setPassive();
     check.setSizeMode(AKPath::ScalePath);
     check.layout().setWidth(kCheckSize);
     check.layout().setHeight(kCheckSize);
     check.setVisible(false);
 
-    this->text.setInputRegion(&empty);
+    this->text.setPassive();
     this->text.setFontSize(kFontSize);
     this->text.setFontStyle(ItemFontStyle());
     spacer.layout().setFlex(10.f);
@@ -66,8 +65,7 @@ void MMenuAction::setIcon(std::shared_ptr<RImage> image) noexcept
     if (!icon)
     {
         icon = std::make_unique<AKImageFrame>();
-        SkRegion empty;
-        icon->setInputRegion(&empty);
+        icon->setPassive();
         icon->layout().setWidth(kIconSize);
         icon->layout().setHeight(kIconSize);
         icon->setAlignment(CZAlignCenter);
@@ -86,8 +84,7 @@ void MMenuAction::setShortcut(const std::string &sc) noexcept
     if (!shortcut)
     {
         shortcut = std::make_unique<AKText>(sc, this);
-        SkRegion empty;
-        shortcut->setInputRegion(&empty);
+        shortcut->setPassive();
         shortcut->setFontSize(kFontSize);
         shortcut->setFontStyle(ItemFontStyle());
     }
@@ -107,8 +104,7 @@ void MMenuAction::setSubmenu(MMenu *menu) noexcept
     if (!chevron)
     {
         chevron = std::make_unique<AKFontIcon>("chevron_right", 16, this);
-        SkRegion empty;
-        chevron->setInputRegion(&empty);
+        chevron->setPassive();
         chevron->layout().setMargin(YGEdgeRight, -4.f); // Closer to the edge, like macOS's
     }
 

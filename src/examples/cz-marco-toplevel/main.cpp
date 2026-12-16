@@ -10,7 +10,7 @@
 #include <CZ/AK/Nodes/AKButtonGroup.h>
 #include <CZ/AK/Nodes/AKSolidColor.h>
 #include <CZ/AK/Nodes/AKImageFrame.h>
-#include <CZ/AK/Nodes/AKTextField.h>
+#include <CZ/AK/Nodes/AKTextInput.h>
 #include <CZ/AK/Nodes/AKWindowButtonGroup.h>
 #include <CZ/AK/Nodes/AKScroll.h>
 #include <CZ/AK/Effects/AKEdgeShadow.h>
@@ -215,9 +215,9 @@ public:
     AKButton exitButton { "Exit", "exit_to_app", &body };
 
     AKButton hiddenButton { "Hidden", &body };
-    AKTextField textField { &body };
-    AKTextField textField2 { &body };
-    AKTextField textField3 { &body };
+    AKTextInput textField { "", &body };
+    AKTextInput textField2 { "", &body };
+    AKTextInput textField3 { "", &body };
 
     AKSolidColor topbar { 0x00000000, this };
 

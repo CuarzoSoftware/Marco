@@ -60,10 +60,9 @@ MTooltip::MTooltip() noexcept : MPopup()
     setColor(CZAdaptiveColor(0));
     setBorderRadius(CZBorderRadius::Make(0));
 
-    SkRegion empty;
     m_vibrancy.setParent(this);
     m_vibrancy.setDisabledColor(CZAdaptiveColor(0)); // The fallback fill is drawn along the shape
-    m_vibrancy.setInputRegion(&empty);
+    m_vibrancy.setPassive();
     m_vibrancy.layout().setPositionType(YGPositionTypeAbsolute);
     m_vibrancy.layout().setPosition(YGEdgeLeft, 0.f);
     m_vibrancy.layout().setPosition(YGEdgeTop, 0.f);
@@ -108,17 +107,6 @@ void MTooltip::setBlurEnabled(bool enabled) noexcept
     update();
 }
 
-static void SetSubtreeOpacity(AKNode *node, SkScalar opacity) noexcept
-{
-    for (AKNode *child : node->children(true))
-    {
-        if (auto *renderable { dynamic_cast<AKRenderable*>(child) })
-            renderable->setOpacity(opacity);
-
-        SetSubtreeOpacity(child, opacity);
-    }
-}
-
 void MTooltip::setFadeOpacity(SkScalar opacity) noexcept
 {
     opacity = std::clamp(opacity, 0.f, 1.f);
@@ -128,7 +116,7 @@ void MTooltip::setFadeOpacity(SkScalar opacity) noexcept
     if (m_shadow)
         m_shadow->setShadowOpacity(opacity);
 
-    SetSubtreeOpacity(&m_content, opacity);
+    m_content.setTreeOpacity(opacity);
     update();
 }
 
@@ -282,8 +270,7 @@ void MTooltip::updateShape() noexcept
 
 MTooltip::ShapeNode::ShapeNode(MTooltip &tooltip) noexcept : m_tooltip(tooltip)
 {
-    SkRegion empty;
-    setInputRegion(&empty);
+    setPassive();
     layout().setPositionType(YGPositionTypeAbsolute);
     layout().setPosition(YGEdgeLeft, 0.f);
     layout().setPosition(YGEdgeTop, 0.f);
@@ -345,8 +332,7 @@ MTooltip::Shadow::Shadow(MTooltip &tooltip) noexcept :
     m_node(tooltip, *this)
 {
     invisibleRegion.setRect(AK_IRECT_INF);
-    SkRegion empty;
-    setInputRegion(&empty);
+    setPassive();
 }
 
 void MTooltip::Shadow::onBind() noexcept
@@ -366,8 +352,7 @@ MTooltip::Shadow::Node::Node(MTooltip &tooltip, Shadow &shadow) noexcept :
     m_shadow(shadow)
 {
     setParent(&shadow);
-    SkRegion empty;
-    setInputRegion(&empty);
+    setPassive();
     layout().setPositionType(YGPositionTypeAbsolute);
     layout().setPosition(YGEdgeLeft, 0.f);
     layout().setPosition(YGEdgeTop, 0.f);

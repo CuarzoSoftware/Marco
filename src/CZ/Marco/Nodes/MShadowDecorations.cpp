@@ -104,8 +104,7 @@ MShadowDecorations::ShadowNode::ShadowNode(MShadowDecorations *deco) noexcept :
     AKRenderable(RenderableHint::Image),
     m_deco(deco)
 {
-    SkRegion empty;
-    setInputRegion(&empty);
+    setPassive();
     layout().setPositionType(YGPositionTypeAbsolute);
     layout().setPosition(YGEdgeLeft, 0.f);
     layout().setPosition(YGEdgeTop, 0.f);
