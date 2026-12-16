@@ -26,6 +26,7 @@
 | `MTooltip`            | `xdg_popup`                               | A popup with a rounded caret pointing at its parent                     |
 | `MHelpTag`            | `xdg_popup`                               | The tag shown over a control the pointer rests on (its name and key)    |
 | `MSubsurface`         | `wl_subsurface`                           | A surface within another                                                |
+| `MFlyingSurface`      | `wl_subsurface`                           | Something that flies, grows or bounces past a surface's edges           |
 | `MLayerSurface`       | `zwlr_layer_surface_v1`                   | Shell components: docks, top bars, notifications, wallpapers...         |
 | `MSessionLockSurface` | `ext_session_lock_surface_v1`             | A surface shown on a screen while the session is locked                 |
 | `MDND`                | `wl_data_device` drag icon                | A drag & drop session started by the app, and its icon                  |

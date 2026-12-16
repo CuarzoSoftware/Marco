@@ -14,6 +14,7 @@ namespace CZ
     class MLayerSurface;
     class MSessionLockSurface;
     class MSubsurface;
+    class MFlyingSurface;
 
     class MMenu;
     class MPopover;
