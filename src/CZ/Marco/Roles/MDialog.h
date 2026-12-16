@@ -27,6 +27,9 @@
  * Open it over a window with open(). Buttons added with addButton() close it after running their
  * action (unless it returns false). accept() and reject() trigger the default and cancel buttons
  * (e.g. from a text field's Enter and Escape), and so do Return and Escape when no text is being edited; closing it from the compositor rejects it.
+ *
+ * It always has the size its content needs: if it changes while it's open (a longer message, rows
+ * added, controls shown or hidden) the dialog gets taller or shorter with it, and wider if needed.
  */
 class CZ::MDialog : public MToplevel
 {
@@ -99,6 +102,7 @@ public:
 protected:
     void layoutEvent(const CZLayoutEvent &e) override;
     void keyboardKeyEvent(const CZKeyboardKeyEvent &e) override;
+    void onUpdate() noexcept override;
 
 private:
     struct Button
@@ -109,6 +113,8 @@ private:
     };
 
     void trigger(Button &button) noexcept;
+    void fit(SkScalar width) noexcept;
+    SkISize m_contentSize { -1, -1 }; // What the content needed the last time (-1: not opened with open())
     std::vector<std::unique_ptr<Button>> m_buttons;
     std::vector<std::unique_ptr<AKNode>> m_owned;
 };

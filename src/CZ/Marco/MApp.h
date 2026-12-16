@@ -109,7 +109,7 @@ public:
         MProxy<ext_foreign_toplevel_image_capture_source_manager_v1> toplevelCaptureSourceManager; ///< ext-image-capture-source for toplevels (MForeignToplevelManagerExt).
         MProxy<wp_cursor_shape_manager_v1> cursorShapeManager; ///< cursor-shape-v1 (required).
         MProxy<wp_cursor_shape_device_v1> cursorShapePointer; ///< The cursor shape device of pointer.
-        MProxy<xdg_activation_v1> activation; ///< xdg-activation (MToplevel::activate()).
+        MProxy<xdg_activation_v1> activation; ///< xdg-activation (MToplevel::activate(), requestActivationToken()).
         MProxy<zxdg_importer_v2> importer; ///< xdg-foreign v2 (MToplevel::setForeignParent()).
     };
 
@@ -285,6 +285,37 @@ public:
      *        the open documents first.
      */
     void setQuitHandler(std::function<void()> handler) noexcept;
+
+    /**
+     * @brief What the app does when it's asked to by others, e.g. when it's launched again while
+     *        it's running (see MAppRequest, with an example).
+     *
+     * Call it after setAppId(), which it's known by on the session bus. Runs from the event loop.
+     */
+    void setRequestHandler(std::function<void(const MAppRequest &request)> handler) noexcept;
+
+    /**
+     * @brief Asks the compositor for a token that lets another app take the focus, because of the
+     *        user's latest click or key press on this one (xdg-activation).
+     *
+     * For what the user opens from here in another app, which may be already running: launch()
+     * does it all. Ask right when handling the event, before closing what got it (a menu…): the
+     * compositor checks that it went to this app.
+     *
+     * @param done Called with it, or with an empty string if there's none: usually one roundtrip
+     *             later, but right away if it can't be asked for.
+     * @param appId The app it's for, if known.
+     */
+    void requestActivationToken(std::function<void(const std::string &token)> done, const std::string &appId = {}) noexcept;
+
+    /**
+     * @brief Starts a program because of the user's latest click or key press, letting its window
+     *        (a new one, or one of the instance already running) take the focus.
+     *
+     * It's CZProcess::SpawnDetached() with a requestActivationToken() in its environment
+     * (`XDG_ACTIVATION_TOKEN`), e.g. `launch({ "cz-settings", "accounts" })`.
+     */
+    void launch(std::vector<std::string> argv, std::vector<std::string> env = {}) noexcept;
 
     /** @brief Shows the About window (see setAbout()), activated with @p activationToken. */
     void showAbout(const std::string &activationToken = {}) noexcept;

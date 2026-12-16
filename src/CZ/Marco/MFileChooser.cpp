@@ -52,6 +52,26 @@ static zxdg_exporter_v2 *Exporter() noexcept
     return s_exporter;
 }
 
+std::string MFileChooser::PathToUri(const std::filesystem::path &path) noexcept
+{
+    static constexpr char hex[] { "0123456789ABCDEF" };
+    std::string uri { "file://" };
+
+    for (const unsigned char c : path.string())
+    {
+        if ((c < 128 && std::isalnum(c)) || strchr("/-._~", c))
+            uri += char(c);
+        else
+        {
+            uri += '%';
+            uri += hex[c >> 4];
+            uri += hex[c & 15];
+        }
+    }
+
+    return uri;
+}
+
 std::string MFileChooser::UriToPath(std::string_view uri) noexcept
 {
     if (!uri.starts_with("file://"))

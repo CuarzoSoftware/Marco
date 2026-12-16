@@ -63,7 +63,8 @@ public:
      * @brief A menu of the menu bar ("Edit"): the ids of its commands, in order.
      *
      * "-" is a divider. ">Title" starts a submenu, which takes the ids up to "<". "@name" is a list
-     * made each time its menu opens (see addList()), at the end of its menu or submenu.
+     * made each time its menu opens (see addList()), at the end of its menu or submenu. A submenu
+     * with only a list is disabled while the list is empty.
      */
     struct Menu
     {
@@ -79,6 +80,7 @@ public:
         std::function<void()> run {}; ///< What it does
         bool enabled { true };
         std::optional<bool> checked {}; ///< Set: with a check mark (or room for it)
+        std::string icon {};            ///< Its icon's name, shown by the menu bar (not by fill())
     };
 
     /**
@@ -120,6 +122,9 @@ public:
      * the keypad's keys are like the others. While a text field of the window has the keyboard
      * focus, it keeps the keys it handles itself: typing, ⌫, and ⌃A, ⌃C, ⌃X, ⌃V, ⌃Z and ⌃⇧Z.
      *
+     * Symbols the layout only has with AltGr or Shift ("[" and "]", or the digits in some) also
+     * have the key where a US keyboard has them, unless it's another shortcut's.
+     *
      * @return Whether a command was found and ran.
      */
     bool handleKey(const CZKeyboardKeyEvent &e) noexcept;
@@ -141,6 +146,15 @@ public:
     void activate() noexcept;
 
     /**
+     * @brief The app these menus are of, when it isn't the one running: e.g. a file chooser shown
+     *        for another app, whose name the bar shows with its menus.
+     *
+     * While they're shown, "About" does nothing (unless it's this app's name) and "Quit" runs
+     * @p quit, instead of what MApp::setAbout() and MApp::setQuitHandler() set.
+     */
+    void setApp(const std::string &name, std::function<void()> quit) noexcept;
+
+    /**
      * @brief Fills a context menu with commands: their titles, shortcuts and states now.
      *
      * Same items as Menu::items ("-", ">Title" … "<"). Hidden: a disabled command with @p hideDisabled.
@@ -155,6 +169,10 @@ public:
 
 private:
     /// @cond INTERNAL
+    friend class MApp;
+    static MCommands *Active() noexcept; // Whose menus the bar shows, if any's
+    std::string m_appName;               // See setApp()
+    std::function<void()> m_quit;
     struct MenuList;
     void build() noexcept;
     void fillList(MenuList &list) noexcept;

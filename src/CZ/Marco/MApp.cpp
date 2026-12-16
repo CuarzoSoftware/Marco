@@ -1,8 +1,10 @@
 #include <CZ/Marco/Protocols/SessionLock/ext-session-lock-v1-client.h>
 #include <CZ/Marco/Protocols/Wayland/MWlDataDevice.h>
+#include <CZ/Marco/Protocols/XdgActivation/xdg-activation-v1-client.h>
 #include <CZ/Marco/Protocols/CursorShape/cursor-shape-v1-client.h>
 #include <CZ/Marco/Protocols/Wayland/MWlPointer.h>
 #include <CZ/Marco/MApp.h>
+#include <CZ/Marco/MCommands.h>
 #include <CZ/Core/CZWeak.h>
 #include <CZ/Marco/Private/MSurfacePrivate.h>
 #include <CZ/Marco/Private/MPopupPrivate.h>
@@ -18,6 +20,7 @@
 
 #include <CZ/Core/CZCore.h>
 #include <CZ/Core/CZBus.h>
+#include <CZ/Core/Utils/CZProcess.h>
 #include <CZ/Core/Events/CZColorSchemeEvent.h>
 #include <systemd/sd-bus.h>
 #include <CZ/Ream/RCore.h>
@@ -34,6 +37,7 @@
 #include <optional>
 #include <cerrno>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 
 using namespace CZ;
@@ -91,6 +95,11 @@ std::shared_ptr<MApp> MApp::Make(const MOptions &options) noexcept
     if (auto app = m_app.lock())
         return app;
 
+    // The token this process was launched with is for it, not for what it launches (see
+    // MAppRequest::send(), called before)
+    unsetenv("XDG_ACTIVATION_TOKEN");
+    unsetenv("DESKTOP_STARTUP_ID");
+
     auto app { std::shared_ptr<MApp>(new MApp(options)) };
     m_app = app;
 
@@ -112,6 +121,69 @@ std::shared_ptr<MApp> MApp::Make(const MOptions &options) noexcept
 std::shared_ptr<MApp> MApp::Get() noexcept
 {
     return m_app.lock();
+}
+
+namespace
+{
+    using ActivationTokenCallback = std::function<void(const std::string &)>;
+
+    void ActivationTokenDone(void *data, xdg_activation_token_v1 *token, const char *string)
+    {
+        const std::unique_ptr<ActivationTokenCallback> done { static_cast<ActivationTokenCallback*>(data) };
+        xdg_activation_token_v1_destroy(token);
+
+        // Louvre answers the requests it refuses with this placeholder
+        const bool valid { string && strcmp(string, "INVALID_TOKEN") != 0 };
+        MLog(CZDebug, CZLN, "Activation token {}", valid ? "granted" : "refused");
+        (*done)(valid ? string : "");
+    }
+
+    const xdg_activation_token_v1_listener ActivationTokenListener { ActivationTokenDone };
+}
+
+void MApp::requestActivationToken(std::function<void(const std::string &)> done, const std::string &appId) noexcept
+{
+    if (!done)
+        return;
+
+    if (!wl.activation || !wl.seat)
+        return done({});
+
+    auto *token { xdg_activation_v1_get_activation_token(wl.activation) };
+    xdg_activation_token_v1_add_listener(token, &ActivationTokenListener, new ActivationTokenCallback(std::move(done)));
+
+    // The user's latest action (a click or a key) is the trigger: the compositor checks it went to us
+    const auto &button { AKApp::Get()->pointer().history().button };
+    const auto &key { AKApp::Get()->keyboard().history().key };
+
+    if (const UInt32 serial { std::max(button.serial, key.serial) }; serial != 0)
+        xdg_activation_token_v1_set_serial(token, serial, wl.seat);
+
+    if (!appId.empty())
+        xdg_activation_token_v1_set_app_id(token, appId.c_str());
+
+    // The surface asking, the one that got it: some compositors refuse it unless it has the focus
+    const AKScene *focus { button.serial > key.serial ? AKApp::Get()->pointer().focus() : AKApp::Get()->keyboard().focus() };
+    wl_surface *from { nullptr };
+
+    for (MSurface *surface : surfaces())
+        if (surface->mapped() && surface->wlSurface() && (!from || &surface->scene() == focus))
+            from = surface->wlSurface();
+
+    if (from)
+        xdg_activation_token_v1_set_surface(token, from);
+
+    xdg_activation_token_v1_commit(token);
+}
+
+void MApp::launch(std::vector<std::string> argv, std::vector<std::string> env) noexcept
+{
+    requestActivationToken([argv = std::move(argv), env = std::move(env)](const std::string &token) mutable {
+        if (!token.empty())
+            env.emplace_back("XDG_ACTIVATION_TOKEN=" + token);
+
+        CZProcess::SpawnDetached(std::move(argv), std::move(env));
+    });
 }
 
 int MApp::run() noexcept
@@ -368,6 +440,7 @@ MApp::~MApp() noexcept
 {
     s_about.reset();
     s_quit = {};
+    setRequestHandler({});
     s_heaven.reset();
 }
 
@@ -393,10 +466,22 @@ std::shared_ptr<HNClientAPI::HNClient> MApp::heaven() noexcept
     });
 
     s_heaven->onAbout.subscribe(this, [this]{
-        if (s_aboutInfo)
+        // Not another app's (see MCommands::setApp())
+        const MCommands *shown { MCommands::Active() };
+
+        if (s_aboutInfo && (!shown || shown->m_appName.empty() || shown->m_appName == s_aboutInfo->name))
             showAbout(s_heaven->activationToken());
     });
-    s_heaven->onQuit.subscribe(this, [this]{ s_quit ? s_quit() : exit(); });
+    s_heaven->onQuit.subscribe(this, [this]{
+        if (const MCommands *shown { MCommands::Active() }; shown && shown->m_quit)
+        {
+            const auto quit { shown->m_quit }; // Copied: it may destroy them
+            quit();
+            return;
+        }
+
+        s_quit ? s_quit() : exit();
+    });
     s_heaven->commit();
     return s_heaven;
 }

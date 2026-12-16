@@ -166,6 +166,10 @@ void MWlKeyboard::leave(void *data, wl_keyboard *keyboard, UInt32 serial, wl_sur
         key.code = code;
         keymap->feed(key);
     }
+
+    // So are the modifiers (Caps Lock and the layout stay)
+    const CZKeyModifiers mods { keymap->modifiers() };
+    keymap->updateModifiers(0, 0, mods.locked, mods.group);
 }
 
 void MWlKeyboard::key(void *data, wl_keyboard *keyboard, UInt32 serial, UInt32 time, UInt32 key, UInt32 state)

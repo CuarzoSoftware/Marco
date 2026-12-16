@@ -15,6 +15,7 @@
 #include <CZ/Core/Events/CZWindowStateEvent.h>
 #include <CZ/Core/CZKeymap.h>
 #include <CZ/Core/CZCore.h>
+#include <CZ/Core/CZWeak.h>
 #include <xkbcommon/xkbcommon.h>
 #include <linux/input-event-codes.h>
 
@@ -26,8 +27,14 @@ struct MCommands::MenuList
 {
     std::string name;
     HNObject *parent;
+    HNMenu *submenu { nullptr }; // Its parent, if it's a submenu...
+    HNObject *menu { nullptr };  // ...of this one
     std::vector<std::shared_ptr<HNObject>> items;
 };
+
+// The last one shown (see MCommands::Active()), and the app's own name while it shows another's (see setApp())
+static CZWeak<MCommands> s_active;
+static std::optional<std::string> s_ownName;
 
 MCommands::MCommands(MToplevel *window) noexcept : m_window(window)
 {
@@ -109,10 +116,14 @@ bool MCommands::run(const std::string &id) noexcept
     // Copied: the command may replace or remove itself
     const std::string name { id };
     const auto fn { m_commands[id].run };
+    const CZWeak<MCommands> self { this };
     onAboutToRun.notify(name);
 
     if (fn)
         fn();
+
+    if (!self) // E.g. it closed the window
+        return true;
 
     onRun.notify(name);
     update();
@@ -182,6 +193,23 @@ std::string MCommands::match(const CZKeyboardKeyEvent &e) const noexcept
             if (matches(m_commands.at(id).shortcut, XKB_KEY_BackSpace))
                 return id;
 
+    // Symbols of other layouts' AltGr or Shift, with the key where a US keyboard has them
+    UInt32 usual { 0 };
+
+    if (e.code == KEY_LEFTBRACE)
+        usual = XKB_KEY_bracketleft;
+    else if (e.code == KEY_RIGHTBRACE)
+        usual = XKB_KEY_bracketright;
+    else if (e.code >= KEY_1 && e.code <= KEY_9)
+        usual = XKB_KEY_1 + (e.code - KEY_1);
+    else if (e.code == KEY_0)
+        usual = XKB_KEY_0;
+
+    if (usual != 0 && usual != base)
+        for (const std::string &id : m_order)
+            if (const HNShortcut &s { m_commands.at(id).shortcut }; s.key == usual && s.modifiers == mods)
+                return id;
+
     return {};
 }
 
@@ -206,9 +234,9 @@ void MCommands::fillList(MenuList &list) noexcept
         if (item.title.empty())
             object = HNDivider::Make("", list.parent);
         else if (item.checked)
-            object = HNToggle::Make(item.title, "", {}, *item.checked, item.enabled, list.parent);
+            object = HNToggle::Make(item.title, item.icon, {}, *item.checked, item.enabled, list.parent);
         else
-            object = HNAction::Make(item.title, "", {}, item.enabled, list.parent);
+            object = HNAction::Make(item.title, item.icon, {}, item.enabled, list.parent);
 
         if (!object)
             continue;
@@ -218,6 +246,9 @@ void MCommands::fillList(MenuList &list) noexcept
 
         list.items.emplace_back(std::move(object));
     }
+
+    if (list.submenu)
+        list.submenu->setEnabled(!list.items.empty());
 }
 
 void MCommands::setMenuBar(const std::vector<Menu> &menus) noexcept
@@ -258,16 +289,19 @@ void MCommands::build() noexcept
         m_objects.emplace_back(menu);
         menu->onAboutToShow.subscribe(this, [this](HNMenu *menu){ aboutToShow(menu); });
         HNObject *parent { menu.get() };
+        HNMenu *submenu { nullptr };
 
-        for (const std::string &id : m.items)
+        for (size_t i = 0; i < m.items.size(); i++)
         {
+            const std::string &id { m.items[i] };
+
             if (id.starts_with('>'))
             {
                 if (auto sub { HNMenu::Make(id.substr(1), "", true, menu.get()) })
                 {
                     m_objects.emplace_back(sub);
                     sub->onAboutToShow.subscribe(this, [this](HNMenu *menu){ aboutToShow(menu); });
-                    parent = sub.get();
+                    parent = submenu = sub.get();
                 }
                 continue;
             }
@@ -289,6 +323,14 @@ void MCommands::build() noexcept
                 auto &list { m_menuLists.emplace_back(std::make_unique<MenuList>()) };
                 list->name = id.substr(1);
                 list->parent = parent;
+
+                // The only thing in a submenu: disabled while it's empty
+                if (submenu && parent == submenu && m.items[i - 1].starts_with('>') && (i + 1 == m.items.size() || m.items[i + 1] == "<"))
+                {
+                    list->submenu = submenu;
+                    list->menu = menu.get();
+                }
+
                 fillList(*list);
                 continue;
             }
@@ -328,7 +370,7 @@ void MCommands::build() noexcept
 void MCommands::aboutToShow(HNObject *menu) noexcept
 {
     for (auto &list : m_menuLists)
-        if (list->parent == menu)
+        if (list->parent == menu || list->menu == menu)
             fillList(*list);
 
     update();
@@ -367,8 +409,38 @@ void MCommands::activate() noexcept
     if (!heaven || !m_topbar)
         return;
 
+    if (!m_appName.empty())
+    {
+        if (!s_ownName)
+            s_ownName = heaven->name();
+
+        heaven->setName(m_appName);
+    }
+    else if (s_ownName)
+    {
+        heaven->setName(*s_ownName);
+        s_ownName.reset();
+    }
+
+    s_active.reset(this);
     heaven->setActiveTopbar(m_topbar.get());
     update();
+}
+
+void MCommands::setApp(const std::string &name, std::function<void()> quit) noexcept
+{
+    m_appName = name;
+    m_quit = std::move(quit);
+
+    if (Active() == this)
+        activate();
+}
+
+MCommands *MCommands::Active() noexcept
+{
+    auto heaven { HNClient::Get() };
+    MCommands *active { s_active.get() };
+    return heaven && active && active->m_topbar && heaven->activeTopbar() == active->m_topbar.get() ? active : nullptr;
 }
 
 void MCommands::fill(MMenu &menu, const std::vector<std::string> &items, bool hideDisabled) noexcept

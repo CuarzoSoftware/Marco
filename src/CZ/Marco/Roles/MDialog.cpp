@@ -160,16 +160,33 @@ void MDialog::open(MToplevel &parent) noexcept
     const YGValue wanted { layout().width() };
     const SkScalar width { std::max({ SkScalar(minContentSize().width()), Width, wanted.unit == YGUnitPoint ? wanted.value : 0.f }) };
 
-    // The buttons may need more than the usual width: the texts then take less lines
-    title.setWrapWidth(width - 2.f * Padding);
-    message.setWrapWidth(width - 2.f * Padding);
-    layout().setWidth(width);
-    layout().setHeight(minContentSize().height());
+    fit(width);
 
     // For Return and Escape (a field may take it)
     setKeyboardFocusable(true);
     setKeyboardFocus(true);
     setMapped(true);
+}
+
+void MDialog::fit(SkScalar width) noexcept
+{
+    // The buttons may need more than the usual width: the texts then take less lines
+    title.setWrapWidth(width - 2.f * Padding);
+    message.setWrapWidth(width - 2.f * Padding);
+    m_contentSize = minContentSize();
+    layout().setWidth(width);
+    layout().setHeight(m_contentSize.height());
+}
+
+void MDialog::onUpdate() noexcept
+{
+    // Like MMenu: what the content needs now, compared with the last time (not with the size it
+    // has, which the compositor may have chosen: asking again for another one would loop)
+    if (m_contentSize.width() >= 0)
+        if (const SkISize content { minContentSize() }; content != m_contentSize)
+            fit(std::max(SkScalar(content.width()), layout().calculatedWidth()));
+
+    MToplevel::onUpdate();
 }
 
 void MDialog::close() noexcept

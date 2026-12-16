@@ -304,30 +304,6 @@ bool MToplevel::showWindowMenu(const CZInputEvent &event, const SkIPoint &pos) n
     return true;
 }
 
-namespace
-{
-    // An activation token on its way: used on this window once the compositor sends it
-    struct ActivationRequest
-    {
-        CZWeak<MToplevel> window;
-        xdg_activation_token_v1 *token { nullptr };
-    };
-
-    void ActivationTokenDone(void *data, xdg_activation_token_v1 *token, const char *string)
-    {
-        auto *request { static_cast<ActivationRequest*>(data) };
-        auto app { MApp::Get() };
-
-        if (request->window && request->window->mapped() && app && app->wl.activation)
-            xdg_activation_v1_activate(app->wl.activation, string, request->window->wlSurface());
-
-        xdg_activation_token_v1_destroy(token);
-        delete request;
-    }
-
-    const xdg_activation_token_v1_listener ActivationTokenListener { ActivationTokenDone };
-}
-
 bool MToplevel::activate(const std::string &token) noexcept
 {
     auto app { MApp::Get() };
@@ -341,32 +317,10 @@ bool MToplevel::activate(const std::string &token) noexcept
         return true;
     }
 
-    auto *request { new ActivationRequest };
-    request->window.reset(this);
-    request->token = xdg_activation_v1_get_activation_token(app->wl.activation);
-    xdg_activation_token_v1_add_listener(request->token, &ActivationTokenListener, request);
-
-    // The user's latest action (a click or a key) is the trigger: the compositor checks it went to us
-    const auto &button { AKApp::Get()->pointer().history().button };
-    const auto &key { AKApp::Get()->keyboard().history().key };
-    const UInt32 serial { std::max(button.serial, key.serial) };
-
-    if (serial != 0)
-        xdg_activation_token_v1_set_serial(request->token, serial, app->wl.seat);
-
-    if (!appId().empty())
-        xdg_activation_token_v1_set_app_id(request->token, appId().c_str());
-
-    // The surface asking, not the one to activate: compositors refuse it unless it has the focus
-    wl_surface *from { wlSurface() };
-    const AKScene *focus { AKApp::Get()->keyboard().focus() };
-
-    for (MSurface *surface : app->surfaces())
-        if (&surface->scene() == focus && surface->wlSurface())
-            from = surface->wlSurface();
-
-    xdg_activation_token_v1_set_surface(request->token, from);
-    xdg_activation_token_v1_commit(request->token);
+    app->requestActivationToken([window = CZWeak<MToplevel>(this)](const std::string &token){
+        if (window && !token.empty())
+            window->activate(token);
+    }, appId());
     return true;
 }
 

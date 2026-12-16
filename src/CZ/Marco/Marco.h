@@ -6,6 +6,7 @@
 namespace CZ
 {
     class MApp;
+    struct MAppRequest;
     class MScreen;
 
     class MSurface;

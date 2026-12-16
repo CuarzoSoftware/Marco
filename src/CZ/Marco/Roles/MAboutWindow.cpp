@@ -6,7 +6,6 @@
 #include <CZ/Core/Events/CZKeyboardKeyEvent.h>
 #include <CZ/Core/Events/CZPointerButtonEvent.h>
 #include <CZ/Core/Events/CZPointerLeaveEvent.h>
-#include <CZ/Core/CZCore.h>
 #include <CZ/Core/CZKeymap.h>
 #include <CZ/Core/Utils/CZProcess.h>
 #include <utility>
@@ -193,9 +192,6 @@ void MAboutWindow::keyboardKeyEvent(const CZKeyboardKeyEvent &e)
     if (!e.isPressed)
         return;
 
-    auto keymap { CZCore::Get()->keymap() };
-    const bool ctrl { keymap && xkb_state_mod_name_is_active(keymap->state(), XKB_MOD_NAME_CTRL, XKB_STATE_MODS_EFFECTIVE) > 0 };
-
-    if (e.code == KEY_ESC || (ctrl && e.code == KEY_W))
+    if (e.code == KEY_ESC || (CZKeymap::CtrlHeld() && e.code == KEY_W))
         setMapped(false);
 }

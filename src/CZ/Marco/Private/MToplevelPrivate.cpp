@@ -156,7 +156,7 @@ void MToplevel::Imp::xdg_surface_configure(void *data, xdg_surface */*xdgSurface
     if (ref && !role.MSurface::imp()->flags.has(MSurface::Imp::Mapped))
     {
         xdg_toplevel_set_title(role.imp()->xdgToplevel, role.title().c_str());
-        xdg_toplevel_set_app_id(role.imp()->xdgToplevel, MApp::Get()->appId().c_str());
+        xdg_toplevel_set_app_id(role.imp()->xdgToplevel, role.appId().c_str());
         role.MSurface::imp()->setMapped(true);
         role.imp()->applyPendingParent();
         role.update(true);

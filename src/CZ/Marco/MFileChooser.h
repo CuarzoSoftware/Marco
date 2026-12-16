@@ -92,6 +92,9 @@ public:
     /** @brief The local path of a file:// URI (empty for anything else). */
     static std::string UriToPath(std::string_view uri) noexcept;
 
+    /** @brief The file:// URI of an absolute path. */
+    static std::string PathToUri(const std::filesystem::path &path) noexcept;
+
 private:
     /// @cond INTERNAL
     bool request(const char *method, MToplevel *parent, const Options &options, Callback callback) noexcept;
