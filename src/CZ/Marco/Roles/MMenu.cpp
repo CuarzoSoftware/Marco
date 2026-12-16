@@ -465,12 +465,14 @@ MMenu &MMenu::addMenu(const std::string &text, bool enabled) noexcept
     return ref;
 }
 
-void MMenu::addDivider() noexcept
+void MMenu::addDivider(const std::string &title) noexcept
 {
-    if (m_items.empty() || dynamic_cast<MMenuDivider*>(m_items.back().get()))
+    if (title.empty() && (m_items.empty() || dynamic_cast<MMenuDivider*>(m_items.back().get())))
         return;
 
-    m_items.emplace_back(std::make_unique<MMenuDivider>(&view));
+    auto divider { std::make_unique<MMenuDivider>(&view) };
+    divider->setTitle(title);
+    m_items.push_back(std::move(divider));
 }
 
 void MMenu::clear() noexcept

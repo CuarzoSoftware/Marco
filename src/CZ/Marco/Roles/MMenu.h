@@ -58,8 +58,11 @@ public:
      */
     MMenu &addMenu(const std::string &text, bool enabled = true) noexcept;
 
-    /** @brief Adds a divider line (owned by the menu). Not at the beginning, nor after another one. */
-    void addDivider() noexcept;
+    /**
+     * @brief Adds a divider line (owned by the menu), with the @p title of the items below it if it
+     *        isn't empty. Without one, not at the beginning, nor after another one.
+     */
+    void addDivider(const std::string &title = "") noexcept;
 
     /** @brief Removes the items added with addAction(), addMenu() and addDivider(). */
     void clear() noexcept;

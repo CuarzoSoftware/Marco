@@ -11,6 +11,8 @@
  * MPopUpButton rotation { { "Standard", "90°", "180°", "270°" }, &row.trailing };
  * rotation.onSelected.subscribe(this, [](size_t index) { ... });
  * @endcode
+ *
+ * Its groups (startGroup()) are separated by dividers, with their titles.
  */
 class CZ::MPopUpButton : public AKPopUpButton
 {

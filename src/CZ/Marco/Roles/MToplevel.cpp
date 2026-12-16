@@ -357,7 +357,15 @@ bool MToplevel::activate(const std::string &token) noexcept
     if (!appId().empty())
         xdg_activation_token_v1_set_app_id(request->token, appId().c_str());
 
-    xdg_activation_token_v1_set_surface(request->token, wlSurface());
+    // The surface asking, not the one to activate: compositors refuse it unless it has the focus
+    wl_surface *from { wlSurface() };
+    const AKScene *focus { AKApp::Get()->keyboard().focus() };
+
+    for (MSurface *surface : app->surfaces())
+        if (&surface->scene() == focus && surface->wlSurface())
+            from = surface->wlSurface();
+
+    xdg_activation_token_v1_set_surface(request->token, from);
     xdg_activation_token_v1_commit(request->token);
     return true;
 }
