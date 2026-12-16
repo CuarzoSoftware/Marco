@@ -151,10 +151,15 @@ void MDialog::open(MToplevel &parent) noexcept
     setParentToplevel(&parent);
 
     // Mapped with the size of its content (texts, buttons): else the first configure may give it
-    // less and the buttons are clipped
-    const SkISize content { minContentSize() };
-    layout().setWidth(std::max(SkScalar(content.width()), Width));
-    layout().setHeight(content.height());
+    // less and the buttons are clipped. Wider if it was asked for (layout().setWidth())
+    const YGValue wanted { layout().width() };
+    const SkScalar width { std::max({ SkScalar(minContentSize().width()), Width, wanted.unit == YGUnitPoint ? wanted.value : 0.f }) };
+
+    // The buttons may need more than the usual width: the texts then take less lines
+    title.setWrapWidth(width - 2.f * Padding);
+    message.setWrapWidth(width - 2.f * Padding);
+    layout().setWidth(width);
+    layout().setHeight(minContentSize().height());
 
     // For Return and Escape (a field may take it)
     setKeyboardFocusable(true);

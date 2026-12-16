@@ -14,6 +14,8 @@
 /**
  * @brief A popup menu with a vibrancy background and rounded corners, like macOS's.
  *
+ * Escape closes it, and while it is open (with a grab) the keys typed do not reach the window below.
+ *
  * Its content is an MMenuView (view, the slot). Build it with addAction(), addMenu() and addDivider()
  * (owned by the menu, see clear()) and open it under a node with popup(). Activating an item closes
  * it (and the menus it was opened from, if it's a submenu).

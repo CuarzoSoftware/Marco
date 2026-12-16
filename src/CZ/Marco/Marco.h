@@ -31,6 +31,7 @@ namespace CZ
     class MVibrancyView;
     class MSidebar;
     class MDialog;
+    class MAboutWindow;
     class MMenuView;
     class MMenuItem;
     class MMenuAction;

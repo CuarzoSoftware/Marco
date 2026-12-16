@@ -8,12 +8,21 @@
 
 using namespace CZ;
 
+static std::optional<CZCursorShape> LastSentCursor;
+static UInt32 LastSentCursorImage { 0 }; // MApp::m_cursorImage of the image shown, 0 if a shape (or nothing) is
+static bool CursorLost { true }; // The pointer entered a surface: its cursor is whatever it was until it's set
+
 void MWlPointer::enter(void *data, wl_pointer *pointer, UInt32 serial, wl_surface *surface, wl_fixed_t x, wl_fixed_t y)
 {
     CZ_UNUSED(data)
     CZ_UNUSED(pointer)
 
+    // Destroyed while the event was on its way
+    if (!surface)
+        return;
+
     MSurface *surf { static_cast<MSurface*>(wl_surface_get_user_data(surface)) };
+    CursorLost = true;
 
     CZPointerEnterEvent e {};
     e.pos.fX = wl_fixed_to_double(x);
@@ -253,9 +262,6 @@ void MWlPointer::axis_relative_direction(void *data, wl_pointer *pointer, UInt32
         app->m_pendingScrollEvent->relativeDirectionY = (CZPointerScrollEvent::RelativeDirection)direction;
 }
 
-static std::optional<CZCursorShape> LastSentCursor;
-static UInt32 LastSentCursorImage { 0 }; // MApp::m_cursorImage of the image shown, 0 if a shape (or nothing) is
-
 void MWlPointer::SetCursorFromFocus() noexcept
 {
     auto app { MApp::Get() };
@@ -265,7 +271,7 @@ void MWlPointer::SetCursorFromFocus() noexcept
     // An image set by the app (MApp::setCursorImage()) instead of the focused node's shape
     if (focused && app->m_cursorImage && app->m_cursorSurface)
     {
-        if (LastSentCursorImage != app->m_cursorImage)
+        if (CursorLost || LastSentCursorImage != app->m_cursorImage)
         {
             wl_pointer_set_cursor(
                 app->wl.pointer,
@@ -273,13 +279,17 @@ void MWlPointer::SetCursorFromFocus() noexcept
                 app->m_cursorSurface,
                 app->m_cursorHotspot.x(), app->m_cursorHotspot.y());
             LastSentCursorImage = app->m_cursorImage;
+            CursorLost = false;
         }
         return;
     }
 
     // Back from an image: whatever follows is sent again
-    const bool again { LastSentCursorImage != 0 };
+    const bool again { LastSentCursorImage != 0 || (focused && CursorLost) };
     LastSentCursorImage = 0;
+
+    if (focused)
+        CursorLost = false;
 
     if (!focused)
     {

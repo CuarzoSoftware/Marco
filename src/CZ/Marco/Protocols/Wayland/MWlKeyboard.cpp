@@ -1,15 +1,90 @@
 #include <CZ/Marco/Private/MHelpTagPrivate.h>
+#include <CZ/Marco/Private/MLayerSurfacePrivate.h>
 #include <CZ/Core/Events/CZKeyboardEnterEvent.h>
 #include <CZ/Core/Events/CZKeyboardKeyEvent.h>
-#include <CZ/Marco/Roles/MSurface.h>
+#include <CZ/Marco/Roles/MLayerSurface.h>
+#include <CZ/Marco/Roles/MMenu.h>
+#include <CZ/Marco/Roles/MToplevel.h>
 #include <CZ/Marco/Protocols/Wayland/MWlKeyboard.h>
 #include <CZ/Marco/MLog.h>
 #include <CZ/Core/CZKeymap.h>
 #include <CZ/Core/CZCore.h>
 #include <CZ/AK/AKApp.h>
+#include <CZ/AK/AKScene.h>
+#include <linux/input-event-codes.h>
 #include <unistd.h>
+#include <vector>
 
 using namespace CZ;
+
+static const std::unordered_set<MPopup*> *ChildPopups(MSurface &surface) noexcept
+{
+    switch (surface.role())
+    {
+    case MSurface::Role::Toplevel:
+        return &static_cast<MToplevel&>(surface).childPopups();
+    case MSurface::Role::LayerSurface:
+        return &static_cast<MLayerSurface&>(surface).imp()->childPopups;
+    case MSurface::Role::Popup:
+        return &static_cast<MPopup&>(surface).childPopups();
+    default:
+        return nullptr;
+    }
+}
+
+/// The menu open over the surface with the keyboard (or with it itself), the one its submenus come from.
+static MMenu *OpenMenu(MSurface *focus) noexcept
+{
+    if (!focus)
+        return nullptr;
+
+    if (MMenu *menu { dynamic_cast<MMenu*>(focus) })
+    {
+        while (MMenu *parent { dynamic_cast<MMenu*>(menu->parent()) })
+            menu = parent;
+
+        return menu;
+    }
+
+    if (const auto *popups { ChildPopups(*focus) })
+        for (MPopup *popup : *popups)
+            if (MMenu *menu { dynamic_cast<MMenu*>(popup) }; menu && menu->mapped())
+                return menu;
+
+    return nullptr;
+}
+
+static bool IsModifier(UInt32 code) noexcept
+{
+    switch (code)
+    {
+    case KEY_LEFTCTRL: case KEY_RIGHTCTRL: case KEY_LEFTSHIFT: case KEY_RIGHTSHIFT:
+    case KEY_LEFTALT: case KEY_RIGHTALT: case KEY_LEFTMETA: case KEY_RIGHTMETA: case KEY_CAPSLOCK:
+        return true;
+    default:
+        return false;
+    }
+}
+
+/// Compositors may leave the keyboard in the window a menu was opened from: its keys are the menu's.
+static bool TakenByMenu(const CZKeyboardKeyEvent &e) noexcept
+{
+    auto scene { AKApp::Get()->keyboard().focus() };
+    MSurface *focus { scene ? scene->window() : nullptr };
+    MMenu *menu { e.isPressed ? OpenMenu(focus) : nullptr };
+
+    if (!menu)
+        return false;
+
+    if (e.code == KEY_ESC)
+    {
+        menu->setMapped(false);
+        return true;
+    }
+
+    // What's typed doesn't reach the window below (e.g. a shortcut opening another one)
+    return menu != focus && menu->grab() && !IsModifier(e.code);
+}
 
 void MWlKeyboard::keymap(void *data, wl_keyboard *keyboard, UInt32 format, Int32 fd, UInt32 size)
 {
@@ -43,6 +118,10 @@ void MWlKeyboard::enter(void *data, wl_keyboard *keyboard, UInt32 serial, wl_sur
 
     MLog(CZTrace, "Enter");
 
+    // Destroyed while the event was on its way
+    if (!surface)
+        return;
+
     MSurface *surf { static_cast<MSurface*>(wl_surface_get_user_data(surface)) };
     auto kay { AKApp::Get() };
     CZSafeEventQueue queue;
@@ -50,16 +129,18 @@ void MWlKeyboard::enter(void *data, wl_keyboard *keyboard, UInt32 serial, wl_sur
     enter->serial = serial;
     queue.addEvent(enter, surf->scene());
 
+    // Held since before: they aren't presses for this surface (e.g. the Ctrl+W that closed another)
     auto keymap { CZCore::Get()->keymap() };
     UInt32 *keyCodes { static_cast<UInt32*>(keys->data) };
     for (size_t i = 0; i < keys->size/sizeof(UInt32); i++)
     {
-        auto key { std::make_shared<CZKeyboardKeyEvent>() };
-        key->serial = serial;
-        key->code = keyCodes[i];
-        key->isPressed = true;
-        keymap->feed(*key);
-        queue.addEvent(key, *kay);
+        CZKeyboardKeyEvent key {};
+        key.serial = serial;
+        key.code = keyCodes[i];
+        key.isPressed = true;
+
+        if (!keymap->pressedKeys().contains(key.code))
+            keymap->feed(key);
     }
 
     queue.dispatch();
@@ -73,6 +154,16 @@ void MWlKeyboard::leave(void *data, wl_keyboard *keyboard, UInt32 serial, wl_sur
     CZKeyboardLeaveEvent e {};
     e.serial = serial;
     CZCore::Get()->sendEvent(e, *AKApp::Get());
+
+    // Released elsewhere: unknown from here (the next enter event tells which ones are still held)
+    auto keymap { CZCore::Get()->keymap() };
+    for (UInt32 code : std::vector<UInt32>(keymap->pressedKeys().begin(), keymap->pressedKeys().end()))
+    {
+        CZKeyboardKeyEvent key {};
+        key.serial = serial;
+        key.code = code;
+        keymap->feed(key);
+    }
 }
 
 void MWlKeyboard::key(void *data, wl_keyboard *keyboard, UInt32 serial, UInt32 time, UInt32 key, UInt32 state)
@@ -87,7 +178,9 @@ void MWlKeyboard::key(void *data, wl_keyboard *keyboard, UInt32 serial, UInt32 t
     e.code = key;
     e.isPressed = state == WL_KEYBOARD_KEY_STATE_PRESSED;
     keymap->feed(e);
-    CZCore::Get()->sendEvent(e, *AKApp::Get());
+
+    if (!TakenByMenu(e))
+        CZCore::Get()->sendEvent(e, *AKApp::Get());
 
     if (e.isPressed)
         MHelpTagInput::Pressed();
