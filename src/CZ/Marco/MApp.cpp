@@ -30,6 +30,8 @@
 #include <assert.h>
 #include <sys/poll.h>
 #include <unistd.h>
+#include <CZ/Heaven/Client/HNClient.h>
+#include <optional>
 #include <cerrno>
 #include <cstdio>
 #include <cstring>
@@ -355,7 +357,77 @@ bool MApp::init() noexcept
     return true;
 }
 
-MApp::~MApp() noexcept {}
+// The bar's connection and the About window (see heaven() and setAbout())
+static std::shared_ptr<HNClientAPI::HNClient> s_heaven;
+static bool s_heavenTried { false };
+static std::optional<MAboutWindow::Info> s_aboutInfo;
+static std::unique_ptr<MAboutWindow> s_about;
+static std::function<void()> s_quit;
+
+MApp::~MApp() noexcept
+{
+    s_about.reset();
+    s_quit = {};
+    s_heaven.reset();
+}
+
+std::shared_ptr<HNClientAPI::HNClient> MApp::heaven() noexcept
+{
+    if (s_heavenTried)
+        return s_heaven;
+
+    s_heavenTried = true;
+    s_heaven = HNClientAPI::HNClient::GetOrMake();
+
+    if (!s_heaven)
+        return {};
+
+    if (s_aboutInfo)
+        s_heaven->setName(s_aboutInfo->name);
+
+    // How the bar knows which windows are the app's
+    s_heaven->setPrivateHandle(privateHandle());
+    onPrivateHandleChanged.subscribe(this, [this]{
+        s_heaven->setPrivateHandle(privateHandle());
+        s_heaven->commit();
+    });
+
+    s_heaven->onAbout.subscribe(this, [this]{
+        if (s_aboutInfo)
+            showAbout(s_heaven->activationToken());
+    });
+    s_heaven->onQuit.subscribe(this, [this]{ s_quit ? s_quit() : exit(); });
+    s_heaven->commit();
+    return s_heaven;
+}
+
+void MApp::setAbout(const MAboutWindow::Info &info) noexcept
+{
+    s_aboutInfo = info;
+    s_about.reset();
+
+    if (s_heaven)
+    {
+        s_heaven->setName(info.name);
+        s_heaven->commit();
+    }
+}
+
+void MApp::setQuitHandler(std::function<void()> handler) noexcept
+{
+    s_quit = std::move(handler);
+}
+
+void MApp::showAbout(const std::string &activationToken) noexcept
+{
+    if (!s_aboutInfo)
+        return;
+
+    if (!s_about)
+        s_about = std::make_unique<MAboutWindow>(*s_aboutInfo);
+
+    s_about->open(activationToken);
+}
 
 bool MApp::setCursorImage(const SkPixmap &pixels, SkIPoint hotspot, Int32 scale) noexcept
 {

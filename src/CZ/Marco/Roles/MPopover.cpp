@@ -1,6 +1,8 @@
 #include <CZ/Marco/Roles/MPopover.h>
 #include <CZ/Marco/Nodes/MShadowDecorations.h>
+#include <CZ/AK/AKApp.h>
 #include <CZ/AK/AKScene.h>
+#include <CZ/AK/Nodes/AKScroll.h>
 #include <CZ/AK/AKTheme.h>
 #include <CZ/Core/Events/CZKeyboardKeyEvent.h>
 #include <linux/input-event-codes.h>
@@ -52,6 +54,31 @@ void MPopover::popup(const AKNode &anchor, const CZInputEvent *grab) noexcept
     setMapped(true);
 }
 
+void MPopover::popupBeside(MSurface &parent, const SkIRect &rect, bool right, bool grab) noexcept
+{
+    setMapped(false);
+    setParent(&parent);
+    setAnchorRect(rect);
+    setAnchor(right ? Anchor::Right : Anchor::Left);
+    setGravity(right ? Gravity::Right : Gravity::Left);
+    setConstraintAdjustment(SlideY | FlipX | SlideX | ResizeY); // Shorter if it doesn't fit (see setFittedScroll())
+    setOffset(SkIPoint::Make(right ? 6 : -6, 0));
+    setGrab(grab && AKApp::Get() ? &AKApp::Get()->latestInput() : nullptr);
+    setMapped(true);
+}
+
+void MPopover::setFittedScroll(AKScroll *scroll) noexcept
+{
+    m_scroll = scroll;
+
+    if (!m_scroll)
+        return;
+
+    m_scroll->layout().setFlexGrow(0.f);
+    m_scroll->layout().setFlexShrink(1.f);
+    m_scroll->layout().setMinHeight(0.f);
+}
+
 void MPopover::keyboardKeyEvent(const CZKeyboardKeyEvent &e)
 {
     MPopup::keyboardKeyEvent(e);
@@ -62,6 +89,17 @@ void MPopover::keyboardKeyEvent(const CZKeyboardKeyEvent &e)
 
 void MPopover::onUpdate() noexcept
 {
+    // The scroll view doesn't take its content's size by itself: it's given its height (laid out
+    // first, as it is now)
+    if (m_scroll && m_scroll->slot() && !m_scroll->slot()->children().empty())
+    {
+        scene().root()->layout().calculate();
+        const SkScalar height { m_scroll->slot()->children().front()->layout().calculatedHeight() };
+
+        if (m_scroll->layout().height().unit != YGUnitPoint || m_scroll->layout().height().value != height)
+            m_scroll->layout().setHeight(height);
+    }
+
     // Like MMenu: what the content needs now, compared with the last time (not with the assigned
     // size, which the compositor may have made smaller: asking again for it would loop)
     if (mapped())

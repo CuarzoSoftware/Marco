@@ -32,6 +32,9 @@ namespace CZ
     class MSidebar;
     class MDialog;
     class MAboutWindow;
+    class MCommands;
+    class MPanelWindow;
+    namespace HNClientAPI { class HNClient; }
     class MMenuView;
     class MMenuItem;
     class MMenuAction;

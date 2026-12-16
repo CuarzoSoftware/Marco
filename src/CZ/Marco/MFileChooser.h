@@ -42,22 +42,22 @@ public:
     /** @brief Files the dialog shows (and, saving, the format chosen). */
     struct Filter
     {
-        std::string name;                  ///< "PNG Image"
-        std::vector<std::string> patterns; ///< Glob patterns ("*.png")
-        std::vector<std::string> mimeTypes; ///< And/or MIME types ("image/png")
+        std::string name {};                  ///< "PNG Image"
+        std::vector<std::string> patterns {}; ///< Glob patterns ("*.png")
+        std::vector<std::string> mimeTypes {}; ///< And/or MIME types ("image/png")
     };
 
     /** @brief What the dialog asks for. */
     struct Options
     {
-        std::string title;       ///< The dialog's title
-        std::string acceptLabel; ///< Its accept button ("Open", "Export"...; empty: the dialog's own)
-        std::vector<Filter> filters;
+        std::string title {};       ///< The dialog's title
+        std::string acceptLabel {}; ///< Its accept button ("Open", "Export"...; empty: the dialog's own)
+        std::vector<Filter> filters {};
         size_t currentFilter { NoFilter }; ///< The filter selected at first (index of filters)
         bool multiple { false };  ///< Open: several files can be chosen
         bool directory { false }; ///< Open: folders are chosen, not files
-        std::filesystem::path folder; ///< Where it starts (empty: wherever the dialog likes)
-        std::string name;         ///< Save: the name suggested ("Untitled.png")
+        std::filesystem::path folder {}; ///< Where it starts (empty: wherever the dialog likes)
+        std::string name {};         ///< Save: the name suggested ("Untitled.png")
     };
 
     static constexpr size_t NoFilter { size_t(-1) };

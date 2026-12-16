@@ -296,6 +296,9 @@ MMenu &MMenu::addMenu(const std::string &text, bool enabled) noexcept
 
 void MMenu::addDivider() noexcept
 {
+    if (m_items.empty() || dynamic_cast<MMenuDivider*>(m_items.back().get()))
+        return;
+
     m_items.emplace_back(std::make_unique<MMenuDivider>(&view));
 }
 
@@ -306,6 +309,25 @@ void MMenu::clear() noexcept
 
     m_items.clear();
     m_submenus.clear();
+}
+
+void MMenu::popupAt(MSurface &parent, SkPoint pos, const CZInputEvent *grab) noexcept
+{
+    setMapped(false);
+
+    if (m_items.empty())
+        return;
+
+    setParent(&parent);
+    layout().setWidthAuto();
+    layout().setHeightAuto();
+    setAnchorRect(SkIRect::MakeXYWH(int(pos.x()) - parent.worldRect().x(), int(pos.y()) - parent.worldRect().y(), 1, 1));
+    setAnchor(Anchor::BottomRight);
+    setGravity(Gravity::BottomRight);
+    setConstraintAdjustment(SlideX | SlideY | FlipX | FlipY | ResizeY); // Too tall: scrolls
+    setOffset(0, 0);
+    setGrab(grab);
+    setMapped(true);
 }
 
 void MMenu::popup(const AKNode &anchor, const CZInputEvent *grab) noexcept

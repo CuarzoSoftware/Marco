@@ -3,6 +3,10 @@
 
 #include <CZ/Marco/Roles/MSurface.h>
 #include <CZ/Core/CZWindowState.h>
+#include <functional>
+#include <memory>
+#include <string>
+#include <vector>
 
 /**
  * @brief Represents a toplevel window.
@@ -406,6 +410,66 @@ public:
 
     /** @brief The popups whose parent (MPopup::setParent()) is this window. */
     const std::unordered_set<MPopup*> &childPopups() const noexcept;
+
+    /* App helpers */
+
+    /**
+     * @brief Runs @p fn from the event loop, once the current event is handled (e.g. a click that
+     *        closes what was clicked). Dropped if the window is destroyed first.
+     */
+    void later(std::function<void()> fn) noexcept;
+
+    /**
+     * @brief Opens @p dialog over the window, which owns it until it's closed or another one is
+     *        shown (one at a time: the previous one is closed).
+     *
+     * nullptr destroys the one there is (e.g. in the destructor of a window whose dialogs use its members).
+     */
+    void showDialog(std::unique_ptr<MDialog> dialog) noexcept;
+
+    /** @brief The dialog shown with showDialog(), nullptr if none. */
+    MDialog *dialog() const noexcept;
+
+    /** @brief Shows a message with an OK button (see showDialog() and MDialog::SetDefaultIcon()). */
+    void tell(const std::string &title, const std::string &message) noexcept;
+
+    /**
+     * @brief Asks a question: @p then gets the index of the button clicked, from the event loop.
+     *
+     * The first button cancels (also Escape and closing it), the last one is the default one
+     * (Return), like macOS's: { "Cancel", "Delete" }.
+     */
+    void ask(const std::string &title, const std::string &message, const std::vector<std::string> &buttons,
+             std::function<void(size_t button)> then) noexcept;
+
+    /**
+     * @brief Asks for a text (e.g. a name): @p then gets it, from the event loop. It isn't accepted empty.
+     *
+     * @param placeholder Shown in the field while it's empty ("Name").
+     * @param text What the field has at first (selected).
+     * @param accept The default button ("Rename").
+     * @return The field, to set it up (e.g. AKTextInput::setPasswordMode()). It lives as long as dialog().
+     */
+    AKTextInput &prompt(const std::string &title, const std::string &message, const std::string &placeholder, const std::string &text,
+                        const std::string &accept, std::function<void(const std::string &text)> then) noexcept;
+
+    /**
+     * @brief Shows a context menu at the pointer, opened by the press @p e: @p fill adds its items
+     *        (e.g. MCommands::fill()), once the press reached the window.
+     *
+     * One at a time, owned by the window. A press closes the window's popups after its views got
+     * it, so a menu opened straight from one would be closed at once.
+     */
+    void showMenu(const CZPointerButtonEvent &e, std::function<void(MMenu &menu)> fill) noexcept;
+
+    /**
+     * @brief A click on something that doesn't take the keyboard (or mapping the window) gives
+     *        the keyboard to the window, so its shortcuts keep coming (see MCommands). Off by default.
+     */
+    void setKeepsKeyboardFocus(bool keeps) noexcept;
+
+    /** @brief See setKeepsKeyboardFocus(). */
+    bool keepsKeyboardFocus() const noexcept;
 
     /**
      * @brief Signal emitted when the window states change.

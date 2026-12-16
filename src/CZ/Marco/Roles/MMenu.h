@@ -54,7 +54,7 @@ public:
      */
     MMenu &addMenu(const std::string &text, bool enabled = true) noexcept;
 
-    /** @brief Adds a divider line (owned by the menu). */
+    /** @brief Adds a divider line (owned by the menu). Not at the beginning, nor after another one. */
     void addDivider() noexcept;
 
     /** @brief Removes the items added with addAction(), addMenu() and addDivider(). */
@@ -67,6 +67,14 @@ public:
      * @param grab The input event that opened it (e.g. a button press), for the popup grab.
      */
     void popup(const AKNode &anchor, const CZInputEvent *grab = nullptr) noexcept;
+
+    /**
+     * @brief Opens it as a context menu, its corner at @p pos (the coordinates of @p parent, e.g.
+     *        the pointer's), flipped or slid if it doesn't fit. It isn't opened if it's empty.
+     *
+     * A press closes the window's popups after its views got it: from one, use MToplevel::showMenu().
+     */
+    void popupAt(MSurface &parent, SkPoint pos, const CZInputEvent *grab = nullptr) noexcept;
 
     /// Scrolls (if it scrolls, see the class description) so @p node (inside view) is shown whole.
     void scrollToShow(const AKNode &node) noexcept;

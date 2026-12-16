@@ -11,6 +11,9 @@
 
 using namespace CZ;
 
+static std::string s_defaultIcon;
+static CZAdaptiveColor s_defaultTile { 0 };
+
 MDialog::MDialog(const std::string &titleText, const std::string &messageText) noexcept : MToplevel()
 {
     // Transparent: the background view shows the blur (or its fallback color)
@@ -36,6 +39,9 @@ MDialog::MDialog(const std::string &titleText, const std::string &messageText) n
 
     icon.layout().setAlignSelf(YGAlignFlexStart);
     icon.setVisible(false);
+
+    if (!s_defaultIcon.empty())
+        setIcon(s_defaultIcon, s_defaultTile);
 
     title.setFontSize(13.f);
     title.setFontStyle(SkFontStyle(SkFontStyle::kBold_Weight, SkFontStyle::kNormal_Width, SkFontStyle::kUpright_Slant));
@@ -111,6 +117,12 @@ void MDialog::setMessage(const std::string &text) noexcept
 {
     message.setText(text);
     message.setVisible(!text.empty());
+}
+
+void MDialog::SetDefaultIcon(const std::string &iconName, CZAdaptiveColor tileColor) noexcept
+{
+    s_defaultIcon = iconName;
+    s_defaultTile = tileColor;
 }
 
 void MDialog::setIcon(const std::string &iconName, CZAdaptiveColor tileColor) noexcept

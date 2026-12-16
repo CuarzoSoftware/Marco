@@ -38,6 +38,23 @@ public:
      */
     void popup(const AKNode &anchor, const CZInputEvent *grab = nullptr) noexcept;
 
+    /**
+     * @brief Opens it beside @p rect (the coordinates of @p parent's content, e.g. an event in a
+     *        calendar): at its right or left, or at the other side if it doesn't fit there.
+     *
+     * It grabs the pointer and the keyboard with the latest input (AKApp::latestInput()), unless
+     * @p grab is false: without a grab its fields can't be typed in.
+     */
+    void popupBeside(MSurface &parent, const SkIRect &rect, bool right = true, bool grab = true) noexcept;
+
+    /**
+     * @brief Makes @p scroll (inside content) as tall as its content, so the popover fits it, but
+     *        shorter (it scrolls) if the screen isn't tall enough.
+     *
+     * Its content has to be in a single container, the scroll view's only child. nullptr: none.
+     */
+    void setFittedScroll(AKScroll *scroll) noexcept;
+
     /** @brief Where the app adds its controls (a column, padded by Padding). */
     AKContainer content { YGFlexDirectionColumn, false, this };
 
@@ -56,6 +73,7 @@ protected:
 private:
     /// @cond INTERNAL
     MVibrancyView m_vibrancy { this };
+    AKScroll *m_scroll { nullptr };
     SkISize m_contentSize { -1, -1 }; // Of the content when last sized (-1: not shown)
     /// @endcond
 };

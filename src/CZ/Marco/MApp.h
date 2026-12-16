@@ -2,6 +2,8 @@
 #define MAPPLICATION_H
 
 #include <CZ/Marco/MProxy.h>
+#include <functional>
+#include <CZ/Marco/Roles/MAboutWindow.h>
 #include <CZ/Marco/MScreen.h>
 #include <CZ/AK/AKApp.h>
 #include <CZ/Core/Events/CZPointerScrollEvent.h>
@@ -262,6 +264,30 @@ public:
 
     /** @brief Emitted when privateHandle() is received. */
     CZSignal<> onPrivateHandleChanged;
+
+    /**
+     * @brief The desktop's menu bar (Heaven), connected on the first call. nullptr: there's none.
+     *
+     * The bar is told which windows are the app's (privateHandle()) and its "Quit" item calls
+     * exit() (see setQuitHandler()). Its name is the About window's (see setAbout()), else set it with HNClient::setName().
+     * The menus themselves are made by MCommands.
+     */
+    std::shared_ptr<HNClientAPI::HNClient> heaven() noexcept;
+
+    /**
+     * @brief What the "About" item of the bar's app menu shows: an MAboutWindow with @p info
+     *        (made when it's first opened). Also names the app in the bar.
+     */
+    void setAbout(const MAboutWindow::Info &info) noexcept;
+
+    /**
+     * @brief What the "Quit" item of the bar's app menu does, instead of exit(): e.g. asking to save
+     *        the open documents first.
+     */
+    void setQuitHandler(std::function<void()> handler) noexcept;
+
+    /** @brief Shows the About window (see setAbout()), activated with @p activationToken. */
+    void showAbout(const std::string &activationToken = {}) noexcept;
 private:
     friend class MSurface;
     friend class MScreen;

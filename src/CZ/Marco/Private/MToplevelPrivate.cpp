@@ -217,6 +217,13 @@ void MToplevel::Imp::xdg_decoration_configure(void *data, zxdg_toplevel_decorati
 
 void MToplevel::Imp::handleRootPointerButtonEvent(const CZPointerButtonEvent &event) noexcept
 {
+    // Once the views had it: a click out of a field leaves the keyboard to no one
+    if (keepsKeyboardFocus && event.pressed)
+        obj.later([this]{
+            if (obj.mapped() && !obj.scene().keyboardFocus())
+                obj.setKeyboardFocus(true);
+        });
+
     if (!obj.visible() || event.button != BTN_LEFT || !event.pressed)
         return;
 

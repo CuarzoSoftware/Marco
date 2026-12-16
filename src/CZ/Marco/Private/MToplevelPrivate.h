@@ -6,6 +6,11 @@
 #include <CZ/Marco/Nodes/MShadowDecorations.h>
 #include <CZ/AK/Nodes/AKWindowButtonGroup.h>
 #include <CZ/Core/CZWeak.h>
+#include <CZ/Core/CZTimer.h>
+#include <CZ/Marco/Roles/MDialog.h>
+#include <CZ/Marco/Roles/MMenu.h>
+#include <functional>
+#include <memory>
 #include <vector>
 #include <CZ/Marco/Protocols/XdgShell/xdg-shell-client.h>
 #include <CZ/Marco/Protocols/XdgDecoration/xdg-decoration-unstable-v1-client.h>
@@ -18,6 +23,13 @@ public:
     MToplevel &obj;
 
     std::string title;
+
+    // App helpers (see later(), showDialog() and showMenu())
+    std::unique_ptr<MDialog> dialog;
+    std::unique_ptr<MMenu> menu;
+    CZTimer laterTimer;
+    std::vector<std::function<void()>> later;
+    bool keepsKeyboardFocus { false };
     std::string appId; // setAppId(): empty, the app's
     SkISize minSize { 0, 0 }, maxSize { 0, 0 }; // 0: no limit
     CZBitset<WMCapabilities> allowedCaps { WindowMenuCap | MaximizeCap | FullscreenCap | MinimizeCap };

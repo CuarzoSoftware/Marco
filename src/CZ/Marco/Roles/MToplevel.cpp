@@ -1,3 +1,4 @@
+#include <CZ/AK/Nodes/AKTextInput.h>
 #include <CZ/Marco/MLog.h>
 #include <CZ/Marco/Private/MToplevelPrivate.h>
 #include <CZ/Marco/Private/MSurfacePrivate.h>
@@ -28,6 +29,10 @@ MToplevel::MToplevel() noexcept : MSurface(Role::Toplevel)
 {
     m_imp = std::make_unique<Imp>(*this);
     root()->installEventFilter(this);
+    imp()->laterTimer.setCallback([this](CZTimer*){
+        for (auto &fn : std::exchange(imp()->later, {}))
+            fn();
+    });
     auto app { MApp::Get() };
 
     if (app->wl.xdgWmBase.version() < 5)
@@ -44,6 +49,9 @@ MToplevel::MToplevel() noexcept : MSurface(Role::Toplevel)
     });
 
     onMappedChanged.subscribe(this, [this](){
+
+        if (mapped() && imp()->keepsKeyboardFocus && !scene().keyboardFocus())
+            setKeyboardFocus(true);
 
         if (!mapped())
             return;
@@ -77,6 +85,10 @@ MToplevel::MToplevel() noexcept : MSurface(Role::Toplevel)
 
 MToplevel::~MToplevel() noexcept
 {
+    imp()->later.clear();
+    imp()->menu.reset();
+    imp()->dialog.reset();
+
     // Child popups must be destroyed before their parent's role.
     while (!imp()->childPopups.empty())
     {
@@ -791,4 +803,105 @@ void MToplevel::render() noexcept
 MToplevel::Imp *MToplevel::imp() const noexcept
 {
     return m_imp.get();
+}
+
+/* App helpers */
+
+void MToplevel::later(std::function<void()> fn) noexcept
+{
+    imp()->later.emplace_back(std::move(fn));
+    imp()->laterTimer.start(0); // Also from one of them (the timer is running then)
+}
+
+void MToplevel::showDialog(std::unique_ptr<MDialog> dialog) noexcept
+{
+    if (imp()->dialog && dialog)
+        imp()->dialog->setMapped(false);
+
+    imp()->dialog = std::move(dialog);
+
+    if (imp()->dialog)
+        imp()->dialog->open(*this);
+}
+
+MDialog *MToplevel::dialog() const noexcept
+{
+    return imp()->dialog.get();
+}
+
+void MToplevel::tell(const std::string &title, const std::string &message) noexcept
+{
+    auto d { std::make_unique<MDialog>(title, message) };
+    d->addButton("OK", MDialog::Role::Default);
+    showDialog(std::move(d));
+}
+
+void MToplevel::ask(const std::string &title, const std::string &message, const std::vector<std::string> &buttons,
+                    std::function<void(size_t)> then) noexcept
+{
+    auto d { std::make_unique<MDialog>(title, message) };
+
+    for (size_t i = 0; i < buttons.size(); i++)
+    {
+        const MDialog::Role role { i == 0 && buttons.size() > 1 ? MDialog::Role::Cancel :
+                                   i + 1 == buttons.size() ? MDialog::Role::Default : MDialog::Role::Normal };
+        d->addButton(buttons[i], role, [this, then, i]{
+            if (then)
+                later([then, i]{ then(i); });
+            return true;
+        });
+    }
+
+    showDialog(std::move(d));
+}
+
+AKTextInput &MToplevel::prompt(const std::string &title, const std::string &message, const std::string &placeholder, const std::string &text,
+                               const std::string &accept, std::function<void(const std::string &)> then) noexcept
+{
+    auto d { std::make_unique<MDialog>(title, message) };
+    MDialog *dialog { d.get() };
+    auto &input { d->own(std::make_unique<AKTextInput>(placeholder, &d->content)) };
+    input.setText(text);
+    input.editor.selectAll();
+    d->addButton("Cancel", MDialog::Role::Cancel);
+    auto &button { d->addButton(accept, MDialog::Role::Default, [this, &input, then]{
+        if (input.text().empty())
+            return false;
+
+        later([then, text { input.text() }]{ then(text); });
+        return true;
+    }) };
+    button.setEnabled(!text.empty());
+    input.onTextChanged.subscribe(dialog, [&button](const std::string &text){ button.setEnabled(!text.empty()); });
+    input.onSubmit.subscribe(dialog, [dialog](const std::string &){ dialog->accept(); });
+    input.onCancel.subscribe(dialog, [dialog]{ dialog->reject(); });
+    showDialog(std::move(d));
+    input.focus();
+    return input;
+}
+
+void MToplevel::showMenu(const CZPointerButtonEvent &e, std::function<void(MMenu&)> fill) noexcept
+{
+    std::shared_ptr<CZInputEvent> press { std::static_pointer_cast<CZInputEvent>(e.copy()) };
+
+    later([this, press, fill = std::move(fill), p { AKApp::Get()->pointer().pos() }]{
+        if (!imp()->menu)
+            imp()->menu = std::make_unique<MMenu>();
+
+        MMenu &menu { *imp()->menu };
+        menu.setMapped(false);
+        menu.clear();
+        fill(menu);
+        menu.popupAt(*this, p, press.get());
+    });
+}
+
+void MToplevel::setKeepsKeyboardFocus(bool keeps) noexcept
+{
+    imp()->keepsKeyboardFocus = keeps;
+}
+
+bool MToplevel::keepsKeyboardFocus() const noexcept
+{
+    return imp()->keepsKeyboardFocus;
 }

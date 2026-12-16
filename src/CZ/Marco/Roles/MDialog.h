@@ -48,6 +48,12 @@ public:
     void setDialogTitle(const std::string &text) noexcept;
     void setMessage(const std::string &text) noexcept;
 
+    /**
+     * @brief The icon of the dialogs made from now on (e.g. the app's symbol, see setIcon()), so
+     *        an app's dialogs look alike. Empty (the default): none.
+     */
+    static void SetDefaultIcon(const std::string &iconName, CZAdaptiveColor tileColor) noexcept;
+
     /** @brief Shows the icon above the title (empty: hidden). */
     void setIcon(const std::string &iconName, CZAdaptiveColor tileColor) noexcept;
 

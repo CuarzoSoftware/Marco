@@ -41,6 +41,7 @@ wayland_client_dep  = dependency('wayland-client')
 wayland_cursor_dep  = dependency('wayland-cursor')
 xkbcommon_dep       = dependency('xkbcommon')
 yoga_dep            = dependency('cz-yoga', fallback:['cz-yoga', 'cz_yoga_dep'])
+cz_heaven_client_dep = dependency('cz-heaven-client', fallback:['cz-heaven', 'cz_heaven_client_dep'])
 
 deps = [
   cz_core_dep,
@@ -52,7 +53,8 @@ deps = [
   wayland_cursor_dep,
 
   xkbcommon_dep,
-  yoga_dep
+  yoga_dep,
+  cz_heaven_client_dep
 ]
 
 # -------------- SOURCES --------------

@@ -19,6 +19,7 @@
 | --------------------- | ----------------------------------------- | ----------------------------------------------------------------------- |
 | `MToplevel`           | `xdg_toplevel`                            | A window: maximized, fullscreen, minimized, with decorations and more   |
 | `MDialog`             | `xdg_toplevel` (with a parent)            | A dialog attached to its parent window, like macOS's sheets and alerts  |
+| `MPanelWindow`        | `xdg_toplevel`                            | A panel or editor: a blurred background and a title bar of its own      |
 | `MPopup`              | `xdg_popup`                               | A popup positioned relative to a toplevel, another popup or a layer surface |
 | `MMenu`               | `xdg_popup`                               | A popup menu with a blurred background and rounded corners              |
 | `MPopover`            | `xdg_popup`                               | A panel of controls popping up from a button                            |
