@@ -1,7 +1,9 @@
 #ifndef MMENUVIEW_H
 #define MMENUVIEW_H
 
+#include <vector>
 #include <CZ/Marco/Marco.h>
+#include <CZ/Marco/Nodes/MMenuItem.h>
 #include <CZ/AK/Nodes/AKContainer.h>
 #include <CZ/AK/Nodes/AKRoundSolidColor.h>
 #include <CZ/Core/CZSignal.h>
@@ -11,7 +13,7 @@
  * @brief A vertical list of menu rows (MMenuItem) with a macOS-style selection outline.
  *
  * Reusable inside any surface: an MMenu, an MTooltip, ... Add items by parenting them to the view.
- * Dividers at the very top or bottom are hidden automatically.
+ * Dividers with nothing to separate are hidden automatically, and the shortcuts are lined up.
  */
 class CZ::MMenuView : public AKContainer
 {
@@ -27,6 +29,24 @@ public:
 
     /// Dims the selection outline while an item is being pressed.
     void setOutlinePressed(bool pressed) noexcept;
+
+    /** @brief The measures of the rows, also of the ones added later. */
+    void setStyle(const MMenuStyle &style) noexcept;
+    const MMenuStyle &style() const noexcept { return m_style; }
+
+    /// The rows that can be selected, in order (not dividers, hidden or disabled ones).
+    std::vector<MMenuItem*> selectableItems() const noexcept;
+
+    /// Selects the row @p by rows after (or before) the active one, or the first (last) if none is.
+    /// From one end it goes to the other.
+    void moveActiveItem(int by) noexcept;
+
+    /// Whether leaving the view with the pointer clears the selection (true by default).
+    void setClearsOnLeave(bool clears) noexcept { m_clearsOnLeave = clears; }
+
+    /// Shows the dividers which separate something and lines the shortcuts up. Done when rows are
+    /// added, removed, hidden or changed.
+    void refresh() noexcept;
 
     /// Reserves a leading gutter in every item for check marks (keeps titles aligned).
     void setCheckGutter(bool enabled) noexcept;
@@ -58,11 +78,11 @@ protected:
     void pointerLeaveEvent(const CZPointerLeaveEvent &event) override;
 
 private:
-    friend class MMenuItem;
-    void itemsChanged() noexcept;
     CZWeak<MMenuItem> m_activeItem;
     bool m_checkGutter { false };
     bool m_activating { false };
+    bool m_clearsOnLeave { true };
+    MMenuStyle m_style {};
 };
 
 #endif // MMENUVIEW_H

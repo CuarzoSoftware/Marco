@@ -1,5 +1,6 @@
 #include <CZ/Marco/Nodes/MMenuItem.h>
 #include <CZ/Marco/Nodes/MMenuView.h>
+#include <CZ/Marco/Nodes/MMenuDivider.h>
 #include <CZ/Core/Events/CZPointerButtonEvent.h>
 
 using namespace CZ;
@@ -13,8 +14,30 @@ MMenuItem::MMenuItem(AKNode *parent) noexcept : AKContainer(YGFlexDirectionRow, 
 
 void MMenuItem::itemReady() noexcept
 {
+    auto *view { menuView() };
+    applyStyle(view ? view->style() : MMenuStyle {});
+
+    if (view)
+        view->refresh();
+}
+
+void MMenuItem::applyStyle(const MMenuStyle &style) noexcept
+{
+    layout().setGap(YGGutterAll, style.gap * style.scale);
+}
+
+void MMenuItem::setHidden(bool hidden) noexcept
+{
+    if (m_hidden == hidden)
+        return;
+
+    m_hidden = hidden;
+
+    if (!dynamic_cast<MMenuDivider*>(this)) // Their view shows those
+        setVisible(!hidden);
+
     if (auto *view { menuView() })
-        view->itemsChanged();
+        view->refresh();
 }
 
 MMenuView *MMenuItem::menuView() const noexcept

@@ -39,6 +39,8 @@ namespace CZ
     class MMenuItem;
     class MMenuAction;
     class MMenuDivider;
+    class MMenuShortcut;
+    struct MMenuStyle;
     class MPopUpButton;
 
     /* Input */

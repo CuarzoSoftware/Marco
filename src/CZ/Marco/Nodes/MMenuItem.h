@@ -3,7 +3,26 @@
 
 #include <CZ/Marco/Marco.h>
 #include <CZ/AK/Nodes/AKContainer.h>
+#include <CZ/skia/core/SkFontStyle.h>
 #include <functional>
+
+/**
+ * @brief The measures of a menu's rows (see MMenuView::setStyle()), multiplied by scale.
+ *
+ * Change scale for menus on screens whose interface is shown larger (e.g. the menu bar's).
+ */
+struct CZ::MMenuStyle
+{
+    SkScalar scale             { 1.f };
+    SkScalar fontSize          { 13.f };
+    int      fontWeight        { SkFontStyle::kNormal_Weight };
+    SkScalar paddingTop        { 3.f };
+    SkScalar paddingBottom     { 4.f };
+    SkScalar paddingHorizontal { 10.f };
+    SkScalar gap               { 6.f }; ///< Between the icon, the text and the shortcut
+    SkScalar iconSize          { 16.f };
+    bool operator==(const MMenuStyle &) const noexcept = default;
+};
 
 /**
  * @brief Base class for the rows of an MMenuView (actions, dividers, ...).
@@ -31,6 +50,17 @@ public:
     /// item doesn't activate it.
     virtual MMenu *submenu() const noexcept { return nullptr; }
 
+    /**
+     * @brief Hides the row without removing it (e.g. an app hid it for now).
+     *
+     * Unlike setVisible(), dividers with nothing to separate then are hidden too.
+     */
+    void setHidden(bool hidden) noexcept;
+    bool hidden() const noexcept { return m_hidden; }
+
+    /// Its measures changed (its view's, see MMenuView::setStyle()). Subclasses call the base and set theirs.
+    virtual void applyStyle(const MMenuStyle &style) noexcept;
+
     /// The view this item belongs to, if any.
     MMenuView *menuView() const noexcept;
 
@@ -48,6 +78,9 @@ protected:
     void itemReady() noexcept;
     void pointerEnterEvent(const CZPointerEnterEvent &event) override;
     void pointerButtonEvent(const CZPointerButtonEvent &event) override;
+
+private:
+    bool m_hidden { false };
 };
 
 #endif // MMENUITEM_H

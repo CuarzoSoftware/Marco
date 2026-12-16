@@ -6,6 +6,8 @@
 #include <CZ/AK/AKTheme.h>
 #include <CZ/Core/CZTime.h>
 #include <CZ/Core/Events/CZPointerScrollEvent.h>
+#include <CZ/Core/Events/CZKeyboardKeyEvent.h>
+#include <linux/input-event-codes.h>
 #include <algorithm>
 
 using namespace CZ;
@@ -54,16 +56,188 @@ MMenu::MMenu() noexcept : MPopup()
         }
     });
 
-    view.onItemActivated.subscribe(this, [this](MMenuItem*){ setMapped(false); });
+    view.onItemActivated.subscribe(this, [this](MMenuItem*){ dismiss(); });
+    view.onActiveItemChanged.subscribe(this, [this](MMenuItem *item){ activeItemChanged(item); });
 
-    // Submenus (see addMenu()): the hovered item's is shown
-    view.onActiveItemChanged.subscribe(this, [this](MMenuItem *item){ showSubmenu(item); });
+    // For the keys (see keyboardKeyEvent())
+    setKeyboardFocusable(true);
 
-    // Closed: its submenus too
     onMappedChanged.subscribe(this, [this]{
-        if (!mapped())
-            showSubmenu(nullptr);
+        if (mapped())
+            return setKeyboardFocus(true);
+
+        // Closed: nothing is selected the next time, and its submenus close too
+        content().setActiveItem(nullptr);
+        showSubmenu(nullptr);
     });
+}
+
+MMenuView &MMenu::content() noexcept
+{
+    return hasContent() ? *m_content : view;
+}
+
+bool MMenu::hasContent() const noexcept
+{
+    // Not if another menu took it since
+    return m_content && m_content->parent() == &view;
+}
+
+void MMenu::setContent(MMenuView *content) noexcept
+{
+    const bool here { hasContent() };
+
+    if (m_content.get() == content && (!content || here))
+        return;
+
+    if (m_content)
+    {
+        if (here)
+            m_content->setActiveItem(nullptr);
+
+        delete m_contentActivated;
+        delete m_contentActive;
+
+        if (here)
+            m_content->setParent(nullptr);
+    }
+
+    m_content.reset(content);
+
+    if (!content)
+        return;
+
+    content->setParent(&view);
+    content->refresh();
+    m_contentActivated = content->onItemActivated.subscribe(this, [this](MMenuItem*){
+        if (hasContent())
+            dismiss();
+    });
+    m_contentActive = content->onActiveItemChanged.subscribe(this, [this](MMenuItem *item){
+        if (hasContent())
+            activeItemChanged(item);
+    });
+}
+
+void MMenu::selectFirst() noexcept
+{
+    content().setActiveItem(nullptr);
+    content().moveActiveItem(1);
+
+    if (MMenuItem *item { content().activeItem() })
+        scrollToShow(*item);
+}
+
+void MMenu::activeItemChanged(MMenuItem *item) noexcept
+{
+    // The hovered item's is shown (see addMenu())
+    showSubmenu(item);
+}
+
+bool MMenu::hasSubmenu(const MMenuItem &item) const noexcept
+{
+    return item.submenu() != nullptr;
+}
+
+MMenu *MMenu::shownSubmenu() const noexcept
+{
+    for (const auto &menu : m_submenus)
+        if (menu->mapped())
+            return menu.get();
+
+    return nullptr;
+}
+
+void MMenu::enterSubmenu(MMenuItem &item) noexcept
+{
+    showSubmenu(&item);
+
+    if (item.submenu())
+        item.submenu()->selectFirst();
+}
+
+void MMenu::leaveSubmenu() noexcept
+{
+    showSubmenu(nullptr);
+}
+
+void MMenu::moveOut(int direction, const CZKeyboardKeyEvent &event) noexcept
+{
+    CZ_UNUSED(direction)
+    CZ_UNUSED(event)
+}
+
+void MMenu::dismiss() noexcept
+{
+    // The first one is closed: the others with it
+    if (m_parentMenu)
+        m_parentMenu->dismiss();
+    else
+        setMapped(false);
+}
+
+void MMenu::keyboardKeyEvent(const CZKeyboardKeyEvent &event)
+{
+    MPopup::keyboardKeyEvent(event);
+    handleKey(event);
+}
+
+bool MMenu::handleKey(const CZKeyboardKeyEvent &event) noexcept
+{
+    if (!event.isPressed || content().activating())
+        return false;
+
+    // Submenus get the keys through the first menu, the one with the grab
+    MMenu *parentMenu { nullptr }, *menu { this };
+
+    for (MMenu *next; (next = menu->shownSubmenu()) && next->content().activeItem(); menu = next)
+        parentMenu = menu;
+
+    MMenuView &rows { menu->content() };
+
+    if (rows.activating())
+        return false;
+
+    MMenuItem *item { rows.activeItem() };
+    const bool submenu { item && item->enabled() && menu->hasSubmenu(*item) };
+    const auto move { [menu, &rows](int by){
+        rows.moveActiveItem(by);
+
+        if (MMenuItem *item { rows.activeItem() })
+            menu->scrollToShow(*item);
+    } };
+
+    switch (event.code)
+    {
+    case KEY_DOWN: move(1); break;
+    case KEY_UP:   move(-1); break;
+    case KEY_HOME: menu->selectFirst(); break;
+    case KEY_END:
+        rows.setActiveItem(nullptr);
+        move(-1);
+        break;
+    case KEY_RIGHT:
+        submenu ? menu->enterSubmenu(*item) : moveOut(1, event);
+        break;
+    case KEY_LEFT:
+        parentMenu ? parentMenu->leaveSubmenu() : moveOut(-1, event);
+        break;
+    case KEY_ENTER:
+    case KEY_KPENTER:
+    case KEY_SPACE:
+        if (submenu)
+            menu->enterSubmenu(*item);
+        else if (item && item->enabled())
+            rows.activate(item);
+        break;
+    case KEY_ESC:
+        parentMenu ? parentMenu->leaveSubmenu() : dismiss();
+        break;
+    default:
+        return false;
+    }
+
+    return true;
 }
 
 void MMenu::showSubmenu(MMenuItem *item) noexcept
@@ -283,11 +457,8 @@ MMenuAction &MMenu::addAction(const std::string &text, std::function<void()> onC
 MMenu &MMenu::addMenu(const std::string &text, bool enabled) noexcept
 {
     auto menu { std::make_unique<MMenu>() };
-    MMenuAction &action { addAction(text, {}, enabled) };
-    action.setSubmenu(menu.get());
-
-    // One of its items activated: this one closes too (and the ones it was opened from)
-    menu->view.onItemActivated.subscribe(this, [this](MMenuItem*){ setMapped(false); });
+    menu->m_parentMenu.reset(this);
+    addAction(text, {}, enabled).setSubmenu(menu.get());
 
     MMenu &ref { *menu };
     m_submenus.emplace_back(std::move(menu));

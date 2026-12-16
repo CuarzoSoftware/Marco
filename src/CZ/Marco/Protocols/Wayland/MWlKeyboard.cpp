@@ -76,14 +76,16 @@ static bool TakenByMenu(const CZKeyboardKeyEvent &e) noexcept
     if (!menu)
         return false;
 
-    if (e.code == KEY_ESC)
-    {
-        menu->setMapped(false);
-        return true;
-    }
+    // It gets it as any other key
+    if (menu == focus)
+        return false;
 
     // What's typed doesn't reach the window below (e.g. a shortcut opening another one)
-    return menu != focus && menu->grab() && !IsModifier(e.code);
+    if (IsModifier(e.code))
+        return false;
+
+    menu->typed(e);
+    return true;
 }
 
 void MWlKeyboard::keymap(void *data, wl_keyboard *keyboard, UInt32 format, Int32 fd, UInt32 size)

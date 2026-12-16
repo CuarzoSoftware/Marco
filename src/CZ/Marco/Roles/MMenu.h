@@ -7,6 +7,8 @@
 #include <CZ/Marco/Nodes/MMenuAction.h>
 #include <CZ/AK/Nodes/AKFontIcon.h>
 #include <CZ/Core/CZTimer.h>
+#include <CZ/Core/CZWeak.h>
+#include <CZ/Core/CZListener.h>
 #include <functional>
 #include <memory>
 #include <vector>
@@ -14,7 +16,9 @@
 /**
  * @brief A popup menu with a vibrancy background and rounded corners, like macOS's.
  *
- * Escape closes it, and while it is open (with a grab) the keys typed do not reach the window below.
+ * While it is open the keys are its own, and don't reach the window below: up and down
+ * select its items (Home and End the first and last one), Return and Space activate the one selected,
+ * right and left enter and leave its submenu, and Escape leaves it too or closes the menu.
  *
  * Its content is an MMenuView (view, the slot). Build it with addAction(), addMenu() and addDivider()
  * (owned by the menu, see clear()) and open it under a node with popup(). Activating an item closes
@@ -76,6 +80,28 @@ public:
      */
     void popupAt(MSurface &parent, SkPoint pos, const CZInputEvent *grab = nullptr) noexcept;
 
+    /**
+     * @brief Shows the rows of @p content, made elsewhere, instead of the ones added to the menu
+     *        (nullptr: none again). The menu doesn't own it: it's only moved into it.
+     *
+     * E.g. to show the rows of many menus in a single one, like Firmament does with the apps'.
+     */
+    void setContent(MMenuView *content) noexcept;
+
+    /** @brief The rows it shows: the ones of setContent(), or view. */
+    MMenuView &content() noexcept;
+
+    /// Selects the first item, as if it was opened with the keyboard.
+    void selectFirst() noexcept;
+
+    /// @cond INTERNAL
+    /// A key for the menu, or for the submenu where the selection is. Returns whether it was used.
+    bool handleKey(const CZKeyboardKeyEvent &event) noexcept;
+
+    /// A key that went to the window below it, as if the menu had the keyboard.
+    void typed(const CZKeyboardKeyEvent &event) noexcept { keyboardKeyEvent(event); }
+    /// @endcond
+
     /// Scrolls (if it scrolls, see the class description) so @p node (inside view) is shown whole.
     void scrollToShow(const AKNode &node) noexcept;
 
@@ -85,6 +111,33 @@ public:
     /// @endcond
 
 protected:
+    /// @name Submenus and closing
+    /// For menus whose submenus aren't made with addMenu() (e.g. they have to be asked for first).
+    /// @{
+
+    /** @brief Another item is selected (nullptr: none). Opens its submenu, if it has one, and closes the others. */
+    virtual void activeItemChanged(MMenuItem *item) noexcept;
+
+    /** @brief Whether @p item opens a submenu. */
+    virtual bool hasSubmenu(const MMenuItem &item) const noexcept;
+
+    /** @brief The submenu open now, or nullptr. */
+    virtual MMenu *shownSubmenu() const noexcept;
+
+    /** @brief Opens the submenu of @p item, if it isn't, and selects its first item (right or Return). */
+    virtual void enterSubmenu(MMenuItem &item) noexcept;
+
+    /** @brief Closes the submenu open, back to its item (left or Escape). */
+    virtual void leaveSubmenu() noexcept;
+
+    /** @brief Left (-1) or right (1) where there's no submenu to leave or enter, e.g. to go to the next menu of a bar. */
+    virtual void moveOut(int direction, const CZKeyboardKeyEvent &event) noexcept;
+
+    /** @brief An item was activated, or Escape with no submenu to leave: closes this menu and the ones it was opened from. */
+    virtual void dismiss() noexcept;
+    /// @}
+
+    void keyboardKeyEvent(const CZKeyboardKeyEvent &event) override;
     void assignedRectChanged() override;
 
     /// @cond INTERNAL
@@ -129,6 +182,10 @@ private:
 
     std::vector<std::unique_ptr<AKNode>> m_items;
     std::vector<std::unique_ptr<MMenu>> m_submenus; // See addMenu()
+    CZWeak<MMenuView> m_content;                    // See setContent()
+    CZListener *m_contentActivated { nullptr }, *m_contentActive { nullptr }; // On it: gone with it
+    bool hasContent() const noexcept;
+    CZWeak<MMenu> m_parentMenu;                     // It's a submenu of it
 
     /// Shows the submenu of @p item (if it has one, see addMenu()), and hides the others.
     void showSubmenu(MMenuItem *item) noexcept;

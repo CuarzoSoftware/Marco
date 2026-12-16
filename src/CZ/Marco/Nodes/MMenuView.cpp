@@ -6,6 +6,10 @@
 #include <CZ/Marco/Nodes/MMenuDivider.h>
 #include <CZ/AK/AKTheme.h>
 
+#include <CZ/Marco/Nodes/MMenuAction.h>
+#include <algorithm>
+#include <cmath>
+
 using namespace CZ;
 
 MMenuView::MMenuView(AKNode *parent) noexcept :
@@ -18,29 +22,102 @@ MMenuView::MMenuView(AKNode *parent) noexcept :
     selectionOutline.setPassive();
     selectionOutline.layout().setPositionType(YGPositionTypeAbsolute);
 
-    onChildAdded.subscribe(this, [this](AKNode *, AKNode *){ itemsChanged(); });
-    onChildRemoved.subscribe(this, [this](AKNode *){ itemsChanged(); });
+    onChildAdded.subscribe(this, [this](AKNode *, AKNode *node){
+        if (auto *item { dynamic_cast<MMenuItem*>(node) })
+            item->applyStyle(m_style);
+
+        refresh();
+    });
+    onChildRemoved.subscribe(this, [this](AKNode *){ refresh(); });
 }
 
-void MMenuView::itemsChanged() noexcept
+void MMenuView::setStyle(const MMenuStyle &style) noexcept
 {
-    // Hide untitled dividers with nothing to separate (first/last item).
-    MMenuItem *first {}, *last {};
+    if (m_style == style)
+        return;
+
+    m_style = style;
+    selectionOutline.setBorderRadius(CZBorderRadius::Make(Int32(std::round(4.f * style.scale))));
+
+    for (AKNode *child : children())
+        if (auto *item { dynamic_cast<MMenuItem*>(child) })
+            item->applyStyle(style);
+
+    refresh();
+}
+
+void MMenuView::refresh() noexcept
+{
+    // A divider is shown if there's a row before it, since the last one shown, and another after it.
+    // With a title, always (without its line at the top and bottom)
+    std::vector<MMenuItem*> items;
+    MMenuItem *last { nullptr }; // That isn't a divider
 
     for (AKNode *child : children())
         if (auto *item { dynamic_cast<MMenuItem*>(child) })
         {
-            if (!first) first = item;
-            last = item;
+            items.push_back(item);
+
+            if (!item->hidden() && !dynamic_cast<MMenuDivider*>(item))
+                last = item;
         }
 
-    for (AKNode *child : children())
-        if (auto *divider { dynamic_cast<MMenuDivider*>(child) })
-            divider->setVisible(divider != first && divider != last);
+    bool any { false }, sinceDivider { false }, after { last != nullptr };
+    SkScalar shortcuts { 0.f };
+
+    for (MMenuItem *item : items)
+    {
+        item->setCheckGutterVisible(m_checkGutter);
+
+        if (auto *divider { dynamic_cast<MMenuDivider*>(item) })
+        {
+            const bool shown { !divider->hidden() && (divider->title || (sinceDivider && after)) };
+            divider->setVisible(shown);
+            divider->line.setVisible(any && after);
+
+            if (shown)
+                sinceDivider = false;
+        }
+        else if (!item->hidden())
+        {
+            any = sinceDivider = true;
+
+            if (item == last)
+                after = false;
+
+            if (auto *action { dynamic_cast<MMenuAction*>(item) }; action && action->shortcut)
+                shortcuts = std::max(shortcuts, action->shortcut->naturalWidth());
+        }
+    }
+
+    // All as wide as the widest one: they start at the same place
+    for (MMenuItem *item : items)
+        if (auto *action { dynamic_cast<MMenuAction*>(item) }; action && action->shortcut)
+            action->shortcut->setColumnWidth(shortcuts);
+}
+
+std::vector<MMenuItem*> MMenuView::selectableItems() const noexcept
+{
+    std::vector<MMenuItem*> items;
 
     for (AKNode *child : children())
-        if (auto *item { dynamic_cast<MMenuItem*>(child) })
-            item->setCheckGutterVisible(m_checkGutter);
+        if (auto *item { dynamic_cast<MMenuItem*>(child) }; item && item->visible() && item->enabled())
+            items.push_back(item);
+
+    return items;
+}
+
+void MMenuView::moveActiveItem(int by) noexcept
+{
+    const auto items { selectableItems() };
+
+    if (items.empty() || by == 0)
+        return;
+
+    const auto it { std::find(items.begin(), items.end(), activeItem()) };
+    const std::ptrdiff_t size { std::ptrdiff_t(items.size()) };
+    const std::ptrdiff_t to { it == items.end() ? (by > 0 ? by - 1 : size + by) : it - items.begin() + by };
+    setActiveItem(items[size_t((to % size + size) % size)]);
 }
 
 void MMenuView::setCheckGutter(bool enabled) noexcept
@@ -49,7 +126,7 @@ void MMenuView::setCheckGutter(bool enabled) noexcept
         return;
 
     m_checkGutter = enabled;
-    itemsChanged();
+    refresh();
 }
 
 void MMenuView::setActiveItem(MMenuItem *item) noexcept
@@ -71,7 +148,10 @@ void MMenuView::setActiveItem(MMenuItem *item) noexcept
         m_activeItem->setHover(true);
         selectionOutline.setOpacity(1.f);
         selectionOutline.insertBefore(m_activeItem);
-        selectionOutline.layout().setHeight(m_activeItem->worldRect().height());
+
+        // Its layout's: the menu may not have been shown yet (selected with the keyboard)
+        const SkScalar height { m_activeItem->layout().calculatedHeight() };
+        selectionOutline.layout().setHeight(height > 0.f ? height : SkScalar(m_activeItem->worldRect().height()));
         // Inside the view's padding, as wide as the items
         selectionOutline.layout().setPosition(YGEdgeLeft, layout().calculatedPadding(YGEdgeLeft));
         selectionOutline.layout().setPosition(YGEdgeRight, layout().calculatedPadding(YGEdgeRight));
@@ -91,6 +171,9 @@ void MMenuView::setOutlinePressed(bool pressed) noexcept
 void MMenuView::pointerLeaveEvent(const CZPointerLeaveEvent &event)
 {
     AKContainer::pointerLeaveEvent(event);
+
+    if (!m_clearsOnLeave)
+        return;
 
     // Left for its submenu (see MMenu::addMenu()): the item stays selected while it's shown
     if (m_activeItem && m_activeItem->submenu() && m_activeItem->submenu()->mapped())
@@ -113,7 +196,13 @@ void MMenuView::activate(MMenuItem *item) noexcept
     for (int i = 1; i <= Steps; i++)
     {
         CZTimer::OneShot(StepMs * i, [view = CZWeak<MMenuView>(this), weakItem = CZWeak<MMenuItem>(item), on = i % 2 == 0, last = i == Steps](CZTimer *) {
-            if (!view || !weakItem)
+            if (!view)
+                return;
+
+            if (last)
+                view->m_activating = false;
+
+            if (!weakItem)
                 return;
 
             view->selectionOutline.setOpacity(on ? 1.f : 0.f);
@@ -121,8 +210,6 @@ void MMenuView::activate(MMenuItem *item) noexcept
 
             if (!last)
                 return;
-
-            view->m_activating = false;
 
             if (weakItem->onClicked)
                 weakItem->onClicked();

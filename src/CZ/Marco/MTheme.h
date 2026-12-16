@@ -38,19 +38,19 @@ public:
     static inline Int32 CSDResizeOutset { 6 };
 
     /** @brief Corner radius of MToplevel windows with client-side decorations. */
-    static inline Int32 CSDBorderRadius { 10 };
+    static inline Int32 CSDBorderRadius { WindowBorderRadius };
 
     // Suggested shadow parameters (radius / vertical offset) roles may use, e.g. MToplevel picks
     // active vs inactive based on its activation state. MShadowDecorations itself is agnostic.
 
     /** @brief Suggested shadow blur radius of an active window (see MShadowDecorations). */
-    constexpr static Int32 CSDShadowActiveRadius { 48 };
+    constexpr static Int32 CSDShadowActiveRadius { WindowShadowActiveRadius };
     /** @brief Suggested shadow vertical offset of an active window. */
-    constexpr static Int32 CSDShadowActiveOffsetY { 18 };
+    constexpr static Int32 CSDShadowActiveOffsetY { WindowShadowActiveOffsetY };
     /** @brief Suggested shadow blur radius of an inactive window. */
-    constexpr static Int32 CSDShadowInactiveRadius { 27 };
+    constexpr static Int32 CSDShadowInactiveRadius { WindowShadowInactiveRadius };
     /** @brief Suggested shadow vertical offset of an inactive window. */
-    constexpr static Int32 CSDShadowInactiveOffsetY { 8 };
+    constexpr static Int32 CSDShadowInactiveOffsetY { WindowShadowInactiveOffsetY };
 
     /**
      * @brief Generates (and caches) the mask used to round a surface's corners.
