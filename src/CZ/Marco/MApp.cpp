@@ -647,6 +647,10 @@ void MApp::setColorScheme(CZColorScheme scheme) noexcept
 
 void MApp::updateSurfaces()
 {
+    // Before drawing: e.g. nodes just added still have to be told the color scheme, and would show
+    // the wrong colors for a frame
+    m_core->dispatchPostedEvents();
+
     for (auto &surf : WeakCopy(m_surfaces))
     {
         if (!surf || surf->role() == MSurface::Role::SubSurface || surf->role() == MSurface::Role::Popup)
