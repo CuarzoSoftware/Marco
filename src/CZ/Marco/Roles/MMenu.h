@@ -71,6 +71,10 @@ public:
      * @brief Opens it below @p anchor (a node of another surface), left-aligned with it (flipped or
      *        slid if there's no room).
      *
+     * Called from a click on @p anchor whose press closed this menu (the user clicked the button
+     * again while it was open), it does nothing: the button toggles the menu. Not when @p grab is
+     * a key.
+     *
      * @param grab The input event that opened it (e.g. a button press), for the popup grab.
      */
     void popup(const AKNode &anchor, const CZInputEvent *grab = nullptr) noexcept;

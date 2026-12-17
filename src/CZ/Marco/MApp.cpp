@@ -26,6 +26,12 @@
 #include <CZ/Ream/RCore.h>
 #include <CZ/Ream/WL/RWLPlatformHandle.h>
 #include <CZ/AK/AKApp.h>
+#include <CZ/AK/AKScene.h>
+#include <CZ/AK/Nodes/AKCoreTextEditor.h>
+#include <CZ/Marco/Roles/MMenu.h>
+#include <CZ/Marco/Roles/MToplevel.h>
+#include <CZ/Core/CZTimer.h>
+#include <CZ/Core/Events/CZPointerButtonEvent.h>
 
 #include <CZ/AK/Input/AKKeyboard.h>
 
@@ -90,6 +96,62 @@ static void OwnAppId(const std::string &appId) noexcept
     sd_bus_flush(s_appIdBus->bus());
 }
 
+// The menu of a right click on text (AKCoreTextEditor::ContextMenuHandler), like macOS's
+static void ShowTextMenu(AKCoreTextEditor &editor, const CZPointerButtonEvent &e) noexcept
+{
+    MSurface *surface { editor.scene() ? editor.scene()->window() : nullptr };
+
+    if (!surface)
+        return;
+
+    std::shared_ptr<CZInputEvent> press { std::static_pointer_cast<CZInputEvent>(e.copy()) };
+
+    const auto fill { [target = CZWeak<AKCoreTextEditor>(&editor), press](MMenu &menu){
+        if (!target)
+            return;
+
+        AKCoreTextEditor &ed { *target };
+        const bool selected { ed.hasSelection() && !ed.passwordMode() };
+        // Then the text gets the keyboard back (the press in the menu took it)
+        const auto act { [target](auto fn){ return [target, fn]{
+            if (!target)
+                return;
+
+            fn(*target);
+            CZTimer::OneShot(0, [target](CZTimer*){ if (target) target->setKeyboardFocus(true); });
+        }; } };
+
+        if (ed.editable())
+            menu.addAction("Cut", act([press](AKCoreTextEditor &t){ t.cut(*press); }), selected).setShortcut("Ctrl+X");
+
+        menu.addAction("Copy", act([press](AKCoreTextEditor &t){ t.copy(*press); }), selected).setShortcut("Ctrl+C");
+
+        if (ed.editable())
+            menu.addAction("Paste", act([](AKCoreTextEditor &t){ t.paste(); }), AKApp::Get()->clipboard() != nullptr).setShortcut("Ctrl+V");
+
+        menu.addDivider();
+        menu.addAction("Select All", act([](AKCoreTextEditor &t){ t.selectAll(); }), !ed.text().empty()).setShortcut("Ctrl+A");
+    } };
+
+    // Windows have one (opened once the press reached them); popups and panels, this one
+    if (auto *toplevel { dynamic_cast<MToplevel*>(surface) })
+        return toplevel->showMenu(e, fill);
+
+    static MMenu *menu { nullptr }; // Never destroyed: a static's destructor would run after the MApp's
+    CZTimer::OneShot(0, [s = CZWeak<MSurface>(surface), press, fill, p { AKApp::Get()->pointer().pos() }](CZTimer*){
+        if (!s)
+            return;
+
+        if (!menu)
+            menu = new MMenu();
+
+        menu->setMapped(false);
+        menu->clear();
+        fill(*menu);
+        menu->popupAt(*s, p, press.get());
+    });
+}
+
 std::shared_ptr<MApp> MApp::Make(const MOptions &options) noexcept
 {
     if (auto app = m_app.lock())
@@ -109,6 +171,7 @@ std::shared_ptr<MApp> MApp::Make(const MOptions &options) noexcept
         return {};
     }
 
+    AKCoreTextEditor::ContextMenuHandler = ShowTextMenu;
     OwnAppId(app->appId());
     app->onAppIdChanged.subscribe(app.get(), []{
         if (auto app { MApp::Get() })
@@ -472,16 +535,7 @@ std::shared_ptr<HNClientAPI::HNClient> MApp::heaven() noexcept
         if (s_aboutInfo && (!shown || shown->m_appName.empty() || shown->m_appName == s_aboutInfo->name))
             showAbout(s_heaven->activationToken());
     });
-    s_heaven->onQuit.subscribe(this, [this]{
-        if (const MCommands *shown { MCommands::Active() }; shown && shown->m_quit)
-        {
-            const auto quit { shown->m_quit }; // Copied: it may destroy them
-            quit();
-            return;
-        }
-
-        s_quit ? s_quit() : exit();
-    });
+    s_heaven->onQuit.subscribe(this, [this]{ quit(); });
     s_heaven->commit();
     return s_heaven;
 }
@@ -496,6 +550,25 @@ void MApp::setAbout(const MAboutWindow::Info &info) noexcept
         s_heaven->setName(info.name);
         s_heaven->commit();
     }
+}
+
+void MApp::quit() noexcept
+{
+    if (const MCommands *shown { MCommands::Active() }; shown && shown->m_quit)
+    {
+        const auto quit { shown->m_quit }; // Copied: it may destroy them
+        quit();
+        return;
+    }
+
+    if (s_quit)
+    {
+        const auto quit { s_quit }; // Copied: it may replace itself
+        quit();
+        return;
+    }
+
+    exit();
 }
 
 void MApp::setQuitHandler(std::function<void()> handler) noexcept
@@ -709,4 +782,32 @@ void MApp::updateSurface(MSurface *surface)
         for (auto &child : WeakCopy(*childPopups))
             if (child)
                 updateSurface(child);
+}
+
+void MApp::PlayInterfaceSound(const std::string &name) noexcept
+{
+    // Kept: the connection closes with its last reference
+    static std::shared_ptr<CZBus> bus { CZBus::GetOrMakeUser() };
+
+    if (!bus || name.empty())
+        return;
+
+    sd_bus_message *call {};
+    int r { sd_bus_message_new_method_call(bus->bus(), &call, "org.cuarzo.Crystals", "/org/cuarzo/Crystals",
+                                           "org.cuarzo.Crystals", "PlayInterfaceSound") };
+
+    if (r >= 0)
+        r = sd_bus_message_set_auto_start(call, false); // Not without Crystals
+
+    if (r >= 0)
+        r = sd_bus_message_append(call, "s", name.c_str());
+
+    if (r >= 0)
+        r = sd_bus_call_async(bus->bus(), nullptr, call, nullptr, nullptr, 0);
+
+    if (call)
+        sd_bus_message_unref(call);
+
+    if (r >= 0)
+        sd_bus_flush(bus->bus());
 }

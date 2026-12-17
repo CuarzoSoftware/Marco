@@ -35,6 +35,10 @@ public:
     /**
      * @brief Opens it below @p anchor (centered on it; above if it doesn't fit), grabbing the
      *        pointer with @p grab (usually the click that opened it): clicking outside closes it.
+     *
+     * Called from a click on @p anchor whose press closed this popover (the user clicked the
+     * button again while it was open), it does nothing: the button toggles the popover. Not when
+     * @p grab is a key.
      */
     void popup(const AKNode &anchor, const CZInputEvent *grab = nullptr) noexcept;
 

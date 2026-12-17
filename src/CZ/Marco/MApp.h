@@ -287,6 +287,12 @@ public:
     void setQuitHandler(std::function<void()> handler) noexcept;
 
     /**
+     * @brief Quits as the user asked to (the bar's "Quit" item, Ctrl+Q): the shown window's
+     *        MCommands::setQuit(), else setQuitHandler()'s (e.g. asking to save first), else exit().
+     */
+    void quit() noexcept;
+
+    /**
      * @brief What the app does when it's asked to by others, e.g. when it's launched again while
      *        it's running (see MAppRequest, with an example).
      *
@@ -316,6 +322,15 @@ public:
      * (`XDG_ACTIVATION_TOKEN`), e.g. `launch({ "cz-settings", "accounts" })`.
      */
     void launch(std::vector<std::string> argv, std::vector<std::string> env = {}) noexcept;
+
+    /**
+     * @brief Plays one of Cuarzo's interface sounds, e.g. "mail-sent" (a sound theme name).
+     *
+     * Asks Crystals (org.cuarzo.Crystals PlayInterfaceSound on the session bus), which plays it
+     * through the alert output unless the user turned interface sounds off (Settings, Sound).
+     * Does nothing elsewhere. Doesn't wait.
+     */
+    static void PlayInterfaceSound(const std::string &name) noexcept;
 
     /** @brief Shows the About window (see setAbout()), activated with @p activationToken. */
     void showAbout(const std::string &activationToken = {}) noexcept;

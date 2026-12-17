@@ -26,7 +26,11 @@ void MPopUpButton::openMenu(const CZPointerButtonEvent &event) noexcept
         if (group != groups().end() && group->index == i)
             menu.addDivider((group++)->title);
 
-        menu.addAction(items()[i], [this, i]{ select(i); }, itemEnabled(i)).setChecked(i == selectedIndex());
+        auto &action { menu.addAction(items()[i], [this, i]{ select(i); }, itemEnabled(i)) };
+        action.setChecked(i == selectedIndex());
+
+        if (const auto &provider { itemIcon(i) })
+            action.setIconProvider(provider);
     }
 
     menu.popup(*this, &event);

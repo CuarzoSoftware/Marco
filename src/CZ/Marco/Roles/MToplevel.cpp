@@ -527,7 +527,12 @@ void MToplevel::pointerButtonEvent(const CZPointerButtonEvent &event)
 {
     if (event.pressed)
         for (auto &popup : childPopups())
+        {
+            if (popup->mapped())
+                popup->imp()->closedByPress();
+
             popup->setMapped(false);
+        }
 
     MSurface::pointerButtonEvent(event);
 }

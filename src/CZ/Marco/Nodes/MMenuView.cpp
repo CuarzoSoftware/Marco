@@ -189,13 +189,14 @@ void MMenuView::activate(MMenuItem *item) noexcept
 
     m_activating = true;
 
-    // The highlight blinks once (off, on, like macOS), then the click.
+    // The highlight blinks once like macOS: off, on again and shown for a moment, then the click
+    // (which usually closes the menu: the last step must be drawn first, so it's a step of its own)
     static constexpr UInt32 StepMs { 70 };
-    static constexpr int Steps { 2 };
+    static constexpr int Steps { 3 };
 
     for (int i = 1; i <= Steps; i++)
     {
-        CZTimer::OneShot(StepMs * i, [view = CZWeak<MMenuView>(this), weakItem = CZWeak<MMenuItem>(item), on = i % 2 == 0, last = i == Steps](CZTimer *) {
+        CZTimer::OneShot(StepMs * i, [view = CZWeak<MMenuView>(this), weakItem = CZWeak<MMenuItem>(item), on = i != 1, last = i == Steps](CZTimer *) {
             if (!view)
                 return;
 

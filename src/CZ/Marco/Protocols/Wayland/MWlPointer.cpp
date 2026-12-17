@@ -1,4 +1,5 @@
 #include <CZ/Marco/Private/MHelpTagPrivate.h>
+#include <CZ/Marco/Private/MPopupPrivate.h>
 #include <CZ/Marco/Protocols/Wayland/MWlPointer.h>
 #include <CZ/Marco/Protocols/CursorShape/cursor-shape-v1-client.h>
 #include <CZ/Marco/Roles/MSurface.h>
@@ -70,6 +71,9 @@ void MWlPointer::button(void *data, wl_pointer *pointer, UInt32 serial, UInt32 t
     e.serial = serial;
     e.button = button;
     e.pressed = state == WL_POINTER_BUTTON_STATE_PRESSED;
+
+    if (e.pressed)
+        MPopup::Imp::Pressed();
 
     CZCore::Get()->sendEvent(e, *AKApp::Get());
 

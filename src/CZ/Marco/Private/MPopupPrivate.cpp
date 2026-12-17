@@ -1,5 +1,6 @@
 #include <CZ/Core/CZCore.h>
 #include <CZ/Core/Events/CZCloseEvent.h>
+#include <CZ/Core/CZTime.h>
 #include <CZ/Marco/MApp.h>
 #include <CZ/Marco/Private/MPopupPrivate.h>
 #include <CZ/Marco/Private/MToplevelPrivate.h>
@@ -54,6 +55,10 @@ void MPopup::Imp::xdg_popup_configure(void *data, xdg_popup */*xdgPopup*/, Int32
 void MPopup::Imp::xdg_popup_done(void *data, xdg_popup */*xdgPopup*/)
 {
     CZWeak<MPopup> popup { static_cast<MPopup*>(data) };
+
+    if (popup->mapped())
+        popup->imp()->closedByPress();
+
     CZCore::Get()->sendEvent(CZCloseEvent(), *popup);
 
     if (popup)
@@ -242,4 +247,36 @@ void MPopup::Imp::setParent(MSurface *surface) noexcept
     }
 
     parent.reset();
+}
+
+void MPopup::Imp::closedByPress() noexcept
+{
+    if (!anchorNode)
+        return;
+
+    ClosedAnchor.reset(anchorNode.get());
+    ClosedPresses = Presses;
+    ClosedMs = CZTime::Ms();
+}
+
+void MPopup::Imp::Pressed() noexcept
+{
+    Presses++;
+    LastPressMs = CZTime::Ms();
+}
+
+bool MPopup::Imp::ClickClosed(const AKNode &anchor, const CZInputEvent *grab) noexcept
+{
+    if (!ClosedAnchor || ClosedAnchor.get() != &anchor)
+        return false;
+
+    ClosedAnchor.reset();
+
+    // Opened from the keyboard: always
+    if (grab && grab->type() == CZEvent::Type::KeyboardKey)
+        return false;
+
+    // Closed by the press of this click (no press since), or dismissed by the compositor right
+    // before the press reached the app
+    return Presses == ClosedPresses || (Presses == ClosedPresses + 1 && LastPressMs - ClosedMs < 300);
 }

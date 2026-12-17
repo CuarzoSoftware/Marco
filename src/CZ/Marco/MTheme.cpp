@@ -17,7 +17,7 @@ std::shared_ptr<RImage> MTheme::csdBorderRadiusMask(Int32 scale, Int32 radius) n
         return it->second;
 
     // Of the top left corner: the node rotates it to cover the other ones
-    auto result { MakeWindowCornerMask(scale, radius, true, true) };
+    auto result { windowCornerMask(scale, radius, true, true) }; // Shared with other apps
 
     if (result)
         m_csdBorderRadiusMask[key] = result;
@@ -60,7 +60,8 @@ std::shared_ptr<RImage> MTheme::csdShadow(Int32 scale, const SkISize &innerSize,
         content = minClamp; // minimal representative image; the renderer stretches the middle
     }
 
-    auto result { MakeWindowShadow(scale, content, shadow) };
+    // The standard one (stretched) is shared with other apps, one for a window's size is drawn here
+    auto result { sides.get() != 0 ? windowShadow(scale, content, shadow) : MakeWindowShadow(scale, content, shadow) };
 
     if (result && sides.get() != 0)
         m_csdShadow[key] = result;

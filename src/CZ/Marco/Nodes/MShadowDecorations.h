@@ -41,10 +41,12 @@ protected:
     {
     public:
         ShadowNode(MShadowDecorations *deco) noexcept;
-        // Rebuilds the shadow image from the current node size, the decoration's radius/offset and
-        // the surface's corner radii.
+        // The shadow image must be rebuilt from the node size, the decoration's radius/offset and
+        // the surface's corner radii (done in onSceneBegin(), once laid out).
         void rebuild() noexcept;
     protected:
+        void onSceneBegin() override;
+        bool m_dirty { true };
         void layoutEvent(const CZLayoutEvent &e) override;
         void renderEvent(const AKRenderEvent &e) override;
         MShadowDecorations *m_deco;

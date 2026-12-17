@@ -55,8 +55,8 @@ public:
     bool checkGutter() const noexcept { return m_checkGutter; }
 
     /**
-     * @brief Activates @p item like a click: its highlight blinks once (like macOS), then
-     *        its onClicked runs and onItemActivated is emitted.
+     * @brief Activates @p item like a click: its highlight blinks once (like macOS: off, then on
+     *        again for a moment), then its onClicked runs and onItemActivated is emitted.
      *
      * Hovering other items does nothing meanwhile. Safe if the menu goes away during the blink.
      */

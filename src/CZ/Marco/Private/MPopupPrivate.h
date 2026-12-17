@@ -3,6 +3,8 @@
 
 #include <CZ/Marco/Protocols/XdgShell/xdg-shell-client.h>
 #include <CZ/Marco/Roles/MPopup.h>
+#include <CZ/AK/Nodes/AKNode.h>
+#include <CZ/Core/CZWeak.h>
 
 class CZ::MPopup::Imp
 {
@@ -48,6 +50,20 @@ public:
     void destroy() noexcept;
     void unsetParent() noexcept;
     void setParent(MSurface *surface) noexcept;
+
+    /* Clicking a button again closes the menu or popover it opened, instead of opening it again:
+     * the press closes it (MToplevel unmaps child popups on press, or the compositor dismisses it,
+     * often just before the press reaches the app), then the click that follows opens it from the
+     * same node. MMenu::popup() and MPopover::popup() skip that open (see ClickClosed()). */
+    CZWeak<AKNode> anchorNode;   // What MMenu::popup() / MPopover::popup() opened it from
+    void closedByPress() noexcept; // Unmapped by a press (or dismissed by the compositor)
+    static void Pressed() noexcept; // Each pointer press the app gets (MWlPointer)
+    static bool ClickClosed(const AKNode &anchor, const CZInputEvent *grab) noexcept;
+    static inline UInt64 Presses { 0 };
+    static inline UInt32 LastPressMs { 0 };
+    static inline CZWeak<AKNode> ClosedAnchor;
+    static inline UInt64 ClosedPresses { 0 };
+    static inline UInt32 ClosedMs { 0 };
 };
 
 #endif // MPOPUPPRIVATE_H

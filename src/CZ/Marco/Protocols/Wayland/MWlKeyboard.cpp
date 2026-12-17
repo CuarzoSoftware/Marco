@@ -14,6 +14,9 @@
 #include <linux/input-event-codes.h>
 #include <unistd.h>
 #include <vector>
+#include <xkbcommon/xkbcommon-keysyms.h>
+#include <CZ/Marco/MApp.h>
+#include <CZ/Core/CZTimer.h>
 
 using namespace CZ;
 
@@ -184,6 +187,20 @@ void MWlKeyboard::key(void *data, wl_keyboard *keyboard, UInt32 serial, UInt32 t
     e.code = key;
     e.isPressed = state == WL_KEYBOARD_KEY_STATE_PRESSED;
     keymap->feed(e);
+
+    // Ctrl+Q in a window quits the app, as it asks to (see MApp::quit(): e.g. to save first). The
+    // compositor leaves it to the app. Not in panels (the desktop's bar, dock, etc.)
+    const AKScene *focus { AKApp::Get()->keyboard().focus() };
+
+    if (e.isPressed && keymap->ctrl() && !keymap->shift() && !keymap->alt() && !keymap->super() &&
+        keymap->baseKeysym(e.code) == XKB_KEY_q && focus && dynamic_cast<MToplevel*>(focus->window()))
+    {
+        CZTimer::OneShot(0, [](CZTimer*){
+            if (auto app { MApp::Get() })
+                app->quit();
+        });
+        return;
+    }
 
     if (!TakenByMenu(e))
         CZCore::Get()->sendEvent(e, *AKApp::Get());

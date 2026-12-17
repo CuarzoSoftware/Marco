@@ -1,4 +1,5 @@
 #include <CZ/Marco/Roles/MMenu.h>
+#include <CZ/Marco/Private/MPopupPrivate.h>
 #include <CZ/Marco/Private/MMenuPrivate.h>
 #include <CZ/Marco/Nodes/MShadowDecorations.h>
 #include <CZ/Marco/Nodes/MMenuDivider.h>
@@ -487,6 +488,7 @@ void MMenu::clear() noexcept
 void MMenu::popupAt(MSurface &parent, SkPoint pos, const CZInputEvent *grab) noexcept
 {
     setMapped(false);
+    MPopup::imp()->anchorNode.reset();
 
     if (m_items.empty())
         return;
@@ -507,8 +509,11 @@ void MMenu::popup(const AKNode &anchor, const CZInputEvent *grab) noexcept
 {
     MSurface *parent { anchor.scene() ? anchor.scene()->window() : nullptr };
 
-    if (!parent)
+    // Clicked again while open: the click's press closed it
+    if (!parent || MPopup::Imp::ClickClosed(anchor, grab))
         return;
+
+    MPopup::imp()->anchorNode.reset(const_cast<AKNode*>(&anchor));
 
     setMapped(false);
     setParent(parent);

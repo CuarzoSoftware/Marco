@@ -115,7 +115,16 @@ MShadowDecorations::ShadowNode::ShadowNode(MShadowDecorations *deco) noexcept :
 
 void MShadowDecorations::ShadowNode::rebuild() noexcept
 {
-    if (!m_deco->surface())
+    // Built in onSceneBegin(), once laid out: the layout may be stale now, e.g. the decorations were
+    // just shown again after a fullscreen period (a hidden node measures 0x0), and back at the size
+    // they had before they wouldn't get a layoutEvent() to fix it
+    m_dirty = true;
+    addDamage(AK_IRECT_INF);
+}
+
+void MShadowDecorations::ShadowNode::onSceneBegin()
+{
+    if (!m_dirty || !m_deco->surface())
         return;
 
     auto app { MApp::Get() };
@@ -125,6 +134,11 @@ void MShadowDecorations::ShadowNode::rebuild() noexcept
         Int32(layout().calculatedWidth()  - m.fLeft - m.fRight),
         Int32(layout().calculatedHeight() - m.fTop  - m.fBottom) };
 
+    // Not laid out yet
+    if (inner.isEmpty())
+        return;
+
+    m_dirty = false;
     m_image = app->theme()->csdShadow(scale(), inner, m_deco->m_radius, m_deco->m_offset.x(), m_deco->m_offset.y(), m_deco->surface()->borderRadius(), m_clampSides);
 
     m_deco->updateInvisibleRegion();

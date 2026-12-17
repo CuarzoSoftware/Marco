@@ -1,4 +1,5 @@
 #include <CZ/Marco/Roles/MPopover.h>
+#include <CZ/Marco/Private/MPopupPrivate.h>
 #include <CZ/Marco/Nodes/MShadowDecorations.h>
 #include <CZ/AK/AKApp.h>
 #include <CZ/AK/AKScene.h>
@@ -36,8 +37,11 @@ void MPopover::popup(const AKNode &anchor, const CZInputEvent *grab) noexcept
 {
     MSurface *parent { anchor.scene() ? anchor.scene()->window() : nullptr };
 
-    if (!parent)
+    // Clicked again while open: the click's press closed it
+    if (!parent || MPopup::Imp::ClickClosed(anchor, grab))
         return;
+
+    MPopup::imp()->anchorNode.reset(const_cast<AKNode*>(&anchor));
 
     setMapped(false);
     setParent(parent);
@@ -57,6 +61,7 @@ void MPopover::popup(const AKNode &anchor, const CZInputEvent *grab) noexcept
 void MPopover::popupBeside(MSurface &parent, const SkIRect &rect, bool right, bool grab) noexcept
 {
     setMapped(false);
+    imp()->anchorNode.reset();
     setParent(&parent);
     setAnchorRect(rect);
     setAnchor(right ? Anchor::Right : Anchor::Left);
