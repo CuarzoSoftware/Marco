@@ -380,6 +380,13 @@ private:
     wl_buffer *m_cursorBuffer { nullptr };
     SkIPoint m_cursorHotspot { 0, 0 };
     UInt32 m_cursorImage { 0 }, m_cursorImageCount { 0 };
+
+    // Animations are stepped when a frame is due (a frame callback came), not on CZCore's fixed
+    // timer: the values drawn are then the ones for that moment. See syncAnimations()
+    void syncAnimations() noexcept;
+    std::unique_ptr<CZTimer> m_animationsFallback;
+    UInt32 m_animationsMs { 0 };
+    bool m_frameDone { false };
 };
 
 #endif // MAPPLICATION_H

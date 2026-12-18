@@ -84,6 +84,9 @@ void MSurface::Imp::wl_callback_done(void *data, wl_callback *callback, UInt32 m
     MSurface &surface { *static_cast<MSurface*>(data) };
     wl_callback_destroy(callback);
     surface.imp()->wlCallback = nullptr;
+
+    // A frame is due: animations are stepped before drawing it (see MApp::syncAnimations())
+    MApp::Get()->m_frameDone = true;
     surface.onCallbackDone.notify(ms);
 
     if (surface.imp()->flags.has(PendingUpdate) || surface.target()->isDirty())

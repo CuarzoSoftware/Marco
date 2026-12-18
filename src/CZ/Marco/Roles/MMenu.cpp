@@ -64,12 +64,22 @@ MMenu::MMenu() noexcept : MPopup()
     setKeyboardFocusable(true);
 
     onMappedChanged.subscribe(this, [this]{
+        // Its keys go up to the menu too (see handleKey())
+        if (mapped() && m_searchField)
+            return m_searchField->editor.setKeyboardFocus(true);
+
         if (mapped())
             return setKeyboardFocus(true);
 
-        // Closed: nothing is selected the next time, and its submenus close too
-        content().setActiveItem(nullptr);
+        // Closed: nothing is selected (or looks hovered) the next time, and its submenus close too
+        view.clearSelection();
+
+        if (hasContent())
+            m_content->clearSelection();
         showSubmenu(nullptr);
+
+        if (m_searchResults)
+            m_searchResults->setMapped(false);
     });
 }
 
@@ -142,6 +152,9 @@ bool MMenu::hasSubmenu(const MMenuItem &item) const noexcept
 
 MMenu *MMenu::shownSubmenu() const noexcept
 {
+    if (m_searchResults && m_searchResults->mapped())
+        return m_searchResults.get();
+
     for (const auto &menu : m_submenus)
         if (menu->mapped())
             return menu.get();
@@ -199,6 +212,24 @@ bool MMenu::handleKey(const CZKeyboardKeyEvent &event) noexcept
     if (rows.activating())
         return false;
 
+    // Typing in the search field: the keys that edit its text are its own (see addSearchField())
+    if (m_searchField && !m_searchField->text().empty())
+        switch (event.code)
+        {
+        case KEY_LEFT: case KEY_RIGHT: case KEY_HOME: case KEY_END: case KEY_SPACE:
+            return false;
+        case KEY_ESC:
+            // Its results closed with the text (see setSearchResults())
+            if (m_fillSearchResults)
+            {
+                m_searchField->clear();
+                return true;
+            }
+            break;
+        default:
+            break;
+        }
+
     MMenuItem *item { rows.activeItem() };
     const bool submenu { item && item->enabled() && menu->hasSubmenu(*item) };
     const auto move { [menu, &rows](int by){
@@ -241,9 +272,32 @@ bool MMenu::handleKey(const CZKeyboardKeyEvent &event) noexcept
     return true;
 }
 
+// At the right of @p node (of @p parent), the first item of @p menu level with it (its padding above it)
+static void ShowBeside(MMenu &parent, MMenu &menu, const AKNode &node) noexcept
+{
+    menu.setMapped(false);
+    menu.setParent(&parent);
+    menu.layout().setWidthAuto();
+    menu.layout().setHeightAuto();
+
+    SkIRect rect { node.worldRect() };
+    rect.offset(-parent.worldRect().x(), -parent.worldRect().y());
+    menu.setAnchorRect(rect);
+    menu.setAnchor(MPopup::Anchor::TopRight);
+    menu.setGravity(MPopup::Gravity::BottomRight);
+    menu.setConstraintAdjustment(MPopup::SlideY | MPopup::FlipX | MPopup::ResizeY);
+    menu.setOffset(MMenu::Padding, -MMenu::Padding);
+    menu.setGrab(nullptr);
+    menu.setMapped(true);
+}
+
 void MMenu::showSubmenu(MMenuItem *item) noexcept
 {
     MMenu *shown { item && item->enabled() && mapped() ? item->submenu() : nullptr };
+
+    // Another item hovered: the search results make room for it (back once something is typed)
+    if (item && m_searchResults)
+        m_searchResults->setMapped(false);
 
     for (auto &menu : m_submenus)
         if (menu.get() != shown && menu->mapped())
@@ -252,21 +306,52 @@ void MMenu::showSubmenu(MMenuItem *item) noexcept
     if (!shown || shown->mapped())
         return;
 
-    shown->setMapped(false);
-    shown->setParent(this);
-    shown->layout().setWidthAuto();
-    shown->layout().setHeightAuto();
+    ShowBeside(*this, *shown, *item);
+}
 
-    // At the item's right, the submenu's first item level with it (its padding above it)
-    SkIRect rect { item->worldRect() };
-    rect.offset(-worldRect().x(), -worldRect().y());
-    shown->setAnchorRect(rect);
-    shown->setAnchor(Anchor::TopRight);
-    shown->setGravity(Gravity::BottomRight);
-    shown->setConstraintAdjustment(SlideY | FlipX | ResizeY);
-    shown->setOffset(Padding, -Padding);
-    shown->setGrab(nullptr);
-    shown->setMapped(true);
+void MMenu::setSearchResults(std::function<void(MMenu &results, const std::string &text)> fill) noexcept
+{
+    m_fillSearchResults = std::move(fill);
+
+    if (m_fillSearchResults && !m_searchResults)
+    {
+        m_searchResults = std::make_unique<MMenu>();
+        m_searchResults->m_parentMenu.reset(this);
+    }
+
+    updateSearchResults();
+}
+
+void MMenu::updateSearchResults() noexcept
+{
+    if (!m_searchResults)
+        return;
+
+    if (!m_fillSearchResults || !m_searchField || m_searchField->text().empty() || !mapped())
+    {
+        m_searchResults->setMapped(false);
+        return;
+    }
+
+    m_searchResults->clear();
+    m_fillSearchResults(*m_searchResults, m_searchField->text());
+
+    if (m_searchResults->m_items.empty())
+    {
+        m_searchResults->setMapped(false);
+        return;
+    }
+
+    // The field is the item whose submenu is shown: none of the others is (theirs close)
+    content().setActiveItem(nullptr);
+    showSubmenu(nullptr);
+
+    if (!m_searchResults->mapped())
+        ShowBeside(*this, *m_searchResults, *m_searchField);
+
+    // Its rows are new: laid out first, for the selection to know their height
+    m_searchResults->rootNode()->layout().calculate();
+    m_searchResults->selectFirst();
 }
 
 void MMenu::onUpdate() noexcept
@@ -274,21 +359,20 @@ void MMenu::onUpdate() noexcept
     // Shown with the size the compositor assigned (fixed since then, see assignedRectChanged()):
     // if its items change meanwhile (e.g. an app fills its menu once it's told it's shown), it
     // asks for the size they need now. MPopup then has it positioned again (and scrolls if the
-    // compositor gives it less).
-    if (mapped())
+    // compositor gives it less). What they need is noted before it's shown too: the first
+    // updates once shown may already come with other items.
+    // Without the room the scroll arrows take while it scrolls (else showing one would ask for a
+    // bigger size: positioned again for nothing)
+    SkISize content { minContentSize() };
+    content.fHeight -= ScrollArrowHeight * ((m_upArrow.visible() ? 1 : 0) + (m_downArrow.visible() ? 1 : 0));
+
+    if (mapped() && m_contentSize.width() >= 0 && content != m_contentSize)
     {
-        const SkISize content { minContentSize() };
-
-        if (m_contentSize.width() >= 0 && content != m_contentSize)
-        {
-            layout().setWidth(content.width());
-            layout().setHeight(content.height());
-        }
-
-        m_contentSize = content;
+        layout().setWidth(content.width());
+        layout().setHeight(content.height());
     }
-    else
-        m_contentSize = { -1, -1 };
+
+    m_contentSize = content;
 
     MPopup::onUpdate();
 }
@@ -438,6 +522,12 @@ MMenu::~MMenu()
 {
     m_items.clear();
     m_submenus.clear();
+
+    if (m_searchResults)
+        m_searchResults->setMapped(false);
+
+    m_searchResults.reset();
+    m_fillSearchResults = {};
 }
 
 MMenu::Imp *MMenu::imp() const noexcept
@@ -481,8 +571,43 @@ void MMenu::clear() noexcept
     for (auto &menu : m_submenus)
         menu->setMapped(false);
 
+    // The selection outline isn't one of the items: not left behind
+    view.clearSelection();
     m_items.clear();
     m_submenus.clear();
+
+    if (m_searchField)
+    {
+        // The keyboard back to the menu, if it's open
+        if (mapped())
+            setKeyboardFocus(true);
+
+        m_searchField.reset();
+    }
+}
+
+AKSearchField &MMenu::addSearchField(const std::string &placeholder) noexcept
+{
+    if (m_searchField)
+        return *m_searchField;
+
+    m_searchField = std::make_unique<AKSearchField>(placeholder, &view);
+    m_searchField->layout().setMargin(YGEdgeBottom, 5.f);
+    m_searchField->layout().setMinWidth(200.f);
+    m_searchField->onTextChanged.subscribe(this, [this](const std::string &){ updateSearchResults(); });
+
+    // Atop the items already added
+    for (AKNode *child : view.children())
+        if (child != m_searchField.get())
+        {
+            m_searchField->insertBefore(child);
+            break;
+        }
+
+    if (mapped())
+        m_searchField->editor.setKeyboardFocus(true);
+
+    return *m_searchField;
 }
 
 void MMenu::popupAt(MSurface &parent, SkPoint pos, const CZInputEvent *grab) noexcept

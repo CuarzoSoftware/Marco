@@ -31,14 +31,22 @@ void MPopup::Imp::xdg_surface_configure(void *data, xdg_surface */*xdgSurface*/,
     role->MSurface::imp()->flags.add(MSurface::Imp::PendingConfigureAck);
     role->imp()->configureSerial = serial;
 
-    const bool update { role->MSurface::imp()->flags.has(MSurface::Imp::PendingFirstConfigure) || role->imp()->pendingReposition };
+    const bool repositioned { role->imp()->pendingReposition };
+    const bool update { role->MSurface::imp()->flags.has(MSurface::Imp::PendingFirstConfigure) || repositioned };
     role->imp()->pendingReposition = false;
-    const bool notifyAssignedRect { role->imp()->pendingAssignedRect != role->imp()->currentAssignedRect };
+
+    // Also the same rect again after being positioned again: it asked for another size meanwhile
+    // (its layout has it), the one assigned is what it gets
+    const bool notifyAssignedRect { repositioned || role->imp()->pendingAssignedRect != role->imp()->currentAssignedRect };
     role->MSurface::imp()->flags.remove(MSurface::Imp::PendingFirstConfigure);
 
     if (notifyAssignedRect)
     {
         role->imp()->currentAssignedRect = role->imp()->pendingAssignedRect;
+
+        // Its layout gets this size now: not a new size to be positioned for (see MPopup::onUpdate())
+        if (repositioned && !role->imp()->currentAssignedRect.isEmpty())
+            role->imp()->positionerSize = role->imp()->currentAssignedRect.size();
         role->assignedRectChanged();
     }
 

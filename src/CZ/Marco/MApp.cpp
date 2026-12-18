@@ -31,6 +31,7 @@
 #include <CZ/Marco/Roles/MMenu.h>
 #include <CZ/Marco/Roles/MToplevel.h>
 #include <CZ/Core/CZTimer.h>
+#include <CZ/Core/CZTime.h>
 #include <CZ/Core/Events/CZPointerButtonEvent.h>
 
 #include <CZ/AK/Input/AKKeyboard.h>
@@ -364,6 +365,13 @@ bool MApp::init() noexcept
         MLog(CZFatal, CZLN, "Failed to create CZCore");
         return false;
     }
+
+    // Stepped by syncAnimations() instead, when frames are due
+    m_core->setAnimationInterval(0);
+    m_animationsFallback = std::make_unique<CZTimer>([this](CZTimer*){
+        m_frameDone = true;
+        update();
+    });
 
     wl.display = wl_display_connect(NULL);
 
@@ -724,6 +732,8 @@ void MApp::updateSurfaces()
     // the wrong colors for a frame
     m_core->dispatchPostedEvents();
 
+    syncAnimations();
+
     for (auto &surf : WeakCopy(m_surfaces))
     {
         if (!surf || surf->role() == MSurface::Role::SubSurface || surf->role() == MSurface::Role::Popup)
@@ -733,6 +743,50 @@ void MApp::updateSurfaces()
     }
 
     wl_display_flush(wl.display);
+}
+
+void MApp::syncAnimations() noexcept
+{
+    /* With CZCore's fixed timer the values drawn were sampled at any point of the 8 ms before the
+     * frame (and at 120 Hz some frames got no new value at all): motion went in uneven steps. Here
+     * they are stepped when a surface is told a frame is due, right before it draws. */
+    constexpr UInt32 IdleMs { 8 };      // No surface waiting for a frame: CZCore's own interval
+    constexpr UInt32 StalledMs { 32 };  // Frames not coming (e.g. hidden windows): still finish
+    constexpr UInt32 LateMs { 100 };    // A callback sent longer ago isn't expected soon (occluded)
+
+    if (!m_core->hasRunningAnimations())
+    {
+        m_frameDone = false;
+        m_animationsFallback->stop();
+        return;
+    }
+
+    const UInt32 now { CZTime::Ms() };
+    bool waiting { false };
+
+    for (MSurface *surface : m_surfaces)
+        if (surface->mapped() && surface->wlCallback() && now - surface->imp()->callbackSendMs < LateMs)
+        {
+            waiting = true;
+            break;
+        }
+
+    if (m_frameDone || (!waiting && now - m_animationsMs >= IdleMs))
+    {
+        m_frameDone = false;
+        m_animationsMs = now;
+        m_core->updateAnimations();
+
+        if (!m_core->hasRunningAnimations())
+        {
+            m_animationsFallback->stop();
+            return;
+        }
+    }
+
+    const UInt32 elapsed { CZTime::Ms() - m_animationsMs };
+    const UInt32 interval { waiting ? StalledMs : IdleMs };
+    m_animationsFallback->start(elapsed < interval ? interval - elapsed : 1);
 }
 
 void MApp::updateSurface(MSurface *surface)

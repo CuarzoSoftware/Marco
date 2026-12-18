@@ -6,6 +6,7 @@
 #include <CZ/Marco/Nodes/MMenuView.h>
 #include <CZ/Marco/Nodes/MMenuAction.h>
 #include <CZ/AK/Nodes/AKFontIcon.h>
+#include <CZ/AK/Nodes/AKSearchField.h>
 #include <CZ/Core/CZTimer.h>
 #include <CZ/Core/CZWeak.h>
 #include <CZ/Core/CZListener.h>
@@ -23,6 +24,9 @@
  * Its content is an MMenuView (view, the slot). Build it with addAction(), addMenu() and addDivider()
  * (owned by the menu, see clear()) and open it under a node with popup(). Activating an item closes
  * it (and the menus it was opened from, if it's a submenu).
+ *
+ * A search field can go atop the items (addSearchField(), like the one in macOS's Help menu): it
+ * has the keyboard while the menu is open.
  *
  * Taller than the screen, the compositor gives it a smaller height (popup() lets it, ResizeY): like
  * macOS's, its items then scroll, with arrows at the top and/or bottom (where there's more) that
@@ -64,7 +68,34 @@ public:
      */
     void addDivider(const std::string &title = "") noexcept;
 
-    /** @brief Removes the items added with addAction(), addMenu() and addDivider(). */
+    /**
+     * @brief Adds a search field atop the items (owned by the menu), returned to follow what's
+     *        typed (AKSearchField::onTextChanged), like the one in macOS's Help menu.
+     *
+     * It has the keyboard while the menu is open, so typing goes to it. Up and down still select
+     * the items, Return activates the one selected and Escape closes the menu; left, right, Home,
+     * End and Space edit its text while it has some (else they're the menu's, e.g. to enter a
+     * submenu). Hide items as the text changes to filter them (hidden ones aren't selected).
+     * Only one: another call returns the same field.
+     */
+    AKSearchField &addSearchField(const std::string &placeholder = "Search") noexcept;
+
+    /** @brief The field added with addSearchField(), or nullptr. */
+    AKSearchField *searchField() const noexcept { return m_searchField.get(); }
+
+    /**
+     * @brief Shows what's typed in the search field (see addSearchField()) in a submenu, as if the
+     *        field was an item: at its right, its first row level with it, while there's text.
+     *
+     * @p fill is called each time the text changes (and isn't empty) with the submenu, emptied, to
+     * add the matches to (e.g. with addAction()); left empty, it isn't shown. Its first row is selected:
+     * up and down move in it and Return activates the one selected, while the keyboard stays in
+     * the field. Escape clears the text. Hovering another item hides it until something is typed.
+     * nullptr: the text only filters the menu's own items (hide them in onTextChanged).
+     */
+    void setSearchResults(std::function<void(MMenu &results, const std::string &text)> fill) noexcept;
+
+    /** @brief Removes the items added with addAction(), addMenu(), addDivider() and addSearchField() (and setSearchResults()). */
     void clear() noexcept;
 
     /**
@@ -188,6 +219,10 @@ private:
     SkISize m_contentSize { -1, -1 };
 
     std::vector<std::unique_ptr<AKNode>> m_items;
+    std::unique_ptr<AKSearchField> m_searchField; // See addSearchField()
+    std::unique_ptr<MMenu> m_searchResults;       // See setSearchResults()
+    std::function<void(MMenu&, const std::string&)> m_fillSearchResults;
+    void updateSearchResults() noexcept;
     std::vector<std::unique_ptr<MMenu>> m_submenus; // See addMenu()
     CZWeak<MMenuView> m_content;                    // See setContent()
     CZListener *m_contentActivated { nullptr }, *m_contentActive { nullptr }; // On it: gone with it

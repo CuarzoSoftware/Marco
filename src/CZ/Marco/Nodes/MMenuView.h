@@ -24,6 +24,15 @@ public:
     /// Selects (hovers) an item, or clears the selection with nullptr. Disabled items aren't selected.
     void setActiveItem(MMenuItem *item) noexcept;
 
+    /**
+     * @brief Nothing selected or highlighted any more, e.g. once its menu is hidden: no row is
+     *        left looking hovered the next time it's shown.
+     *
+     * Unlike setActiveItem(nullptr), also while an item blinks (see activate()): its click still
+     * runs, without lighting it again.
+     */
+    void clearSelection() noexcept;
+
     /** @brief The selected (hovered) item, or `nullptr`. */
     MMenuItem *activeItem() const noexcept { return m_activeItem; }
 
@@ -81,6 +90,7 @@ private:
     CZWeak<MMenuItem> m_activeItem;
     bool m_checkGutter { false };
     bool m_activating { false };
+    UInt32 m_selectionSerial { 0 }; // Changed by clearSelection(): an ongoing blink stops lighting
     bool m_clearsOnLeave { true };
     MMenuStyle m_style {};
 };

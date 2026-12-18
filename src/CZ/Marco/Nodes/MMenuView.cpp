@@ -163,6 +163,24 @@ void MMenuView::setActiveItem(MMenuItem *item) noexcept
     onActiveItemChanged.notify(m_activeItem);
 }
 
+void MMenuView::clearSelection() noexcept
+{
+    m_selectionSerial++;
+
+    const bool activating { m_activating };
+    m_activating = false;
+    setActiveItem(nullptr);
+    m_activating = activating;
+
+    selectionOutline.setParent(nullptr);
+    selectionOutline.setOpacity(1.f);
+
+    // Any lit some other way (e.g. by a blink)
+    for (AKNode *child : children())
+        if (auto *item { dynamic_cast<MMenuItem*>(child) })
+            item->setHover(false);
+}
+
 void MMenuView::setOutlinePressed(bool pressed) noexcept
 {
     selectionOutline.setOpacity(pressed ? 0.8f : 1.f);
@@ -196,7 +214,7 @@ void MMenuView::activate(MMenuItem *item) noexcept
 
     for (int i = 1; i <= Steps; i++)
     {
-        CZTimer::OneShot(StepMs * i, [view = CZWeak<MMenuView>(this), weakItem = CZWeak<MMenuItem>(item), on = i != 1, last = i == Steps](CZTimer *) {
+        CZTimer::OneShot(StepMs * i, [view = CZWeak<MMenuView>(this), weakItem = CZWeak<MMenuItem>(item), on = i != 1, last = i == Steps, serial = m_selectionSerial](CZTimer *) {
             if (!view)
                 return;
 
@@ -206,8 +224,12 @@ void MMenuView::activate(MMenuItem *item) noexcept
             if (!weakItem)
                 return;
 
-            view->selectionOutline.setOpacity(on ? 1.f : 0.f);
-            weakItem->setHover(on);
+            // Not if the selection was cleared meanwhile (e.g. its menu was hidden)
+            if (serial == view->m_selectionSerial)
+            {
+                view->selectionOutline.setOpacity(on ? 1.f : 0.f);
+                weakItem->setHover(on);
+            }
 
             if (!last)
                 return;

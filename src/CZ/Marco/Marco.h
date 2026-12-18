@@ -36,6 +36,8 @@ namespace CZ
     class MAboutWindow;
     class MCommands;
     class MPanelWindow;
+    class MColorPanel;
+    class MColorWell;
     namespace HNClientAPI { class HNClient; }
     class MMenuView;
     class MMenuItem;
