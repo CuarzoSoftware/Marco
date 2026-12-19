@@ -9,7 +9,7 @@
   </a>
 </p>
 
-> This project is part of the [Cuarzo Framework](https://github.com/CuarzoSoftware/Cuarzo). Follow the instructions there to build and install it.
+> This project is part of the [Cuarzo Framework](https://cuarzosoftware.github.io/CuarzoSoftware/). Follow the instructions there to build and install it.
 
 **Marco** is a C++ library for building Wayland applications, built on [Kay](https://github.com/CuarzoSoftware/Kay).
 
