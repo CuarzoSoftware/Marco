@@ -1,4 +1,5 @@
 #include <CZ/Marco/Roles/MDialog.h>
+#include <CZ/Core/CZKeymap.h>
 #include <CZ/AK/AKTheme.h>
 #include <CZ/Core/Events/CZCloseEvent.h>
 #include <CZ/Core/Events/CZKeyboardKeyEvent.h>
@@ -97,6 +98,14 @@ void MDialog::layoutEvent(const CZLayoutEvent &e)
 void MDialog::keyboardKeyEvent(const CZKeyboardKeyEvent &e)
 {
     MToplevel::keyboardKeyEvent(e);
+
+    // Tab, Shift+Tab: the next or previous field
+    if (e.isPressed && e.code == KEY_TAB && !CZKeymap::CtrlHeld() && !CZKeymap::AltHeld())
+    {
+        AKCoreTextEditor::FocusNext(this, CZKeymap::ShiftHeld());
+        return;
+    }
+
     const bool accepts { e.code == KEY_ENTER || e.code == KEY_KPENTER };
 
     if (!e.isPressed || (!accepts && e.code != KEY_ESC))
