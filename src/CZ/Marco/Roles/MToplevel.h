@@ -125,7 +125,9 @@ public:
      *
      * @param maximized If `true`, the window will be maximized, if `false`, it will be unmaximized.
      *
-     * Before the window is mapped it's asked too: its first configure then already has the state.
+     * Before the window is mapped it's asked too, and again right before it's mapped: its first
+     * configure then already has the state, so its first frame is drawn maximized (call it before
+     * setMapped(true) for a window that opens maximized).
      * @see suggestedSizeChanged(), windowStateEvent(), onStatesChanged
      */
     void setMaximized(bool maximized) noexcept;

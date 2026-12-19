@@ -30,6 +30,7 @@ public:
     CZTimer laterTimer;
     std::vector<std::function<void()>> later;
     bool keepsKeyboardFocus { false };
+    bool mapMaximized { false }; // setMaximized(true) while unmapped: asked again when it's mapped
     std::string appId; // setAppId(): empty, the app's
     SkISize minSize { 0, 0 }, maxSize { 0, 0 }; // 0: no limit
     CZBitset<WMCapabilities> allowedCaps { WindowMenuCap | MaximizeCap | FullscreenCap | MinimizeCap };

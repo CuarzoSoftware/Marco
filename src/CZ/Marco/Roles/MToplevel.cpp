@@ -18,6 +18,7 @@
 #include <CZ/Core/Events/CZCloseEvent.h>
 #include <CZ/Core/CZCore.h>
 #include <algorithm>
+#include <utility>
 #include <CZ/AK/AKLog.h>
 
 #include <CZ/Ream/RSurface.h>
@@ -116,6 +117,10 @@ void MToplevel::setMaximized(bool maximized) noexcept
     // asked anyway, so the first configure already has the state (e.g. a window reopened as it was)
     if (mapped() && !wmCapabilities().has(MaximizeCap))
         return;
+
+    // Unmapped: also asked right before it's mapped (unmapping resets the compositor's state)
+    if (!mapped())
+        imp()->mapMaximized = maximized;
 
     if (maximized)
         xdg_toplevel_set_maximized(imp()->xdgToplevel);
@@ -587,7 +592,8 @@ void MToplevel::onUpdate() noexcept
         if (fullscreen())
             xdg_toplevel_set_fullscreen(imp()->xdgToplevel, nullptr);
 
-        if (maximized())
+        // Before the first configure: it comes maximized, its first frame already at that size
+        if (maximized() || std::exchange(imp()->mapMaximized, false))
             xdg_toplevel_set_maximized(imp()->xdgToplevel);
 
         xdg_toplevel_set_app_id(imp()->xdgToplevel, appId().c_str());
