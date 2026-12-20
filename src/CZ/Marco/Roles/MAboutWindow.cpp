@@ -85,15 +85,12 @@ MAboutWindow::MAboutWindow(const Info &info) noexcept : MToplevel()
 
     /* The app */
 
-    ABIconKey key;
-    key.appId = MApp::Get()->appId();
+    // As the dock shows it (its entry's Icon first), else the icon its info names
+    ABIconKey key { ABIconKey::App(MApp::Get()->appId()) };
 
     if (!info.icon.empty())
-        key.names.push_back(info.icon);
+        key.names.insert(key.names.begin(), info.icon);
 
-    key.names.push_back(key.appId);
-    key.names.push_back("application-x-executable");
-    key.themes = { "WhiteSur-light", "WhiteSur", "" }; // Cuarzo's icon theme, or any other
     m_icon.setImageProvider(ABCore::IconProvider(key));
     m_icon.layout().setWidth(IconSize);
     m_icon.layout().setHeight(IconSize);
