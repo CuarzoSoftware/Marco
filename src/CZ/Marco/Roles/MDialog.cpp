@@ -8,6 +8,7 @@
 #include <CZ/Core/CZWeak.h>
 #include <linux/input-event-codes.h>
 #include <algorithm>
+#include <cmath>
 #include <unistd.h>
 
 using namespace CZ;
@@ -163,13 +164,16 @@ AKButton &MDialog::addButton(const std::string &text, Role role, std::function<b
 void MDialog::open(MToplevel &parent) noexcept
 {
     setParentToplevel(&parent);
+    open();
+}
 
+void MDialog::open() noexcept
+{
     // Mapped with the size of its content (texts, buttons): else the first configure may give it
     // less and the buttons are clipped. Wider if it was asked for (layout().setWidth())
     const YGValue wanted { layout().width() };
-    const SkScalar width { std::max({ SkScalar(minContentSize().width()), Width, wanted.unit == YGUnitPoint ? wanted.value : 0.f }) };
-
-    fit(width);
+    m_minWidth = std::max(Width, wanted.unit == YGUnitPoint ? wanted.value : 0.f);
+    fit(std::max(SkScalar(contentSize().width()), m_minWidth));
 
     // For Return and Escape (a field may take it)
     setKeyboardFocusable(true);
@@ -177,14 +181,48 @@ void MDialog::open(MToplevel &parent) noexcept
     setMapped(true);
 }
 
-void MDialog::fit(SkScalar width) noexcept
+// Whatever its size limits are (see fit()). Through Yoga directly, like minContentSize()
+SkISize MDialog::contentSize() noexcept
 {
-    // The buttons may need more than the usual width: the texts then take less lines
+    YGNodeRef node { layout().ygNode() };
+    const YGValue minWidth { YGNodeStyleGetMinWidth(node) }, minHeight { YGNodeStyleGetMinHeight(node) }, maxHeight { YGNodeStyleGetMaxHeight(node) };
+    YGNodeStyleSetMinWidth(node, YGUndefined);
+    YGNodeStyleSetMinHeight(node, YGUndefined);
+    YGNodeStyleSetMaxHeight(node, YGUndefined);
+    const SkISize size { minContentSize() };
+    YGNodeStyleSetMinWidth(node, minWidth.unit == YGUnitPoint ? minWidth.value : YGUndefined);
+    YGNodeStyleSetMinHeight(node, minHeight.unit == YGUnitPoint ? minHeight.value : YGUndefined);
+    YGNodeStyleSetMaxHeight(node, maxHeight.unit == YGUnitPoint ? maxHeight.value : YGUndefined);
+    rootNode()->layout().calculate();
+    return size;
+}
+
+void MDialog::wrapTexts(SkScalar width) noexcept
+{
     title.setWrapWidth(width - 2.f * Padding);
     message.setWrapWidth(width - 2.f * Padding);
-    m_contentSize = minContentSize();
+}
+
+void MDialog::fit(SkScalar width) noexcept
+{
+    // The least it needs, with the texts as narrow as they can be
+    wrapTexts(m_minWidth);
+    const Int32 minWidth { std::max(Int32(std::ceil(m_minWidth)), contentSize().width()) };
+    width = std::max(width, SkScalar(minWidth));
+
+    // The buttons may need more than the usual width: the texts then take less lines
+    wrapTexts(width);
+    m_contentSize = contentSize();
+    const Int32 height { m_contentSize.height() };
+
+    if (const SkISize min { minWidth, height }; minSize() != min)
+        setMinSize(min);
+
+    if (const SkISize max { 0, height }; maxSize() != max)
+        setMaxSize(max);
+
     layout().setWidth(width);
-    layout().setHeight(m_contentSize.height());
+    layout().setHeight(height);
 }
 
 void MDialog::onUpdate() noexcept
@@ -192,7 +230,7 @@ void MDialog::onUpdate() noexcept
     // Like MMenu: what the content needs now, compared with the last time (not with the size it
     // has, which the compositor may have chosen: asking again for another one would loop)
     if (m_contentSize.width() >= 0)
-        if (const SkISize content { minContentSize() }; content != m_contentSize)
+        if (const SkISize content { contentSize() }; content != m_contentSize)
             fit(std::max(SkScalar(content.width()), layout().calculatedWidth()));
 
     MToplevel::onUpdate();

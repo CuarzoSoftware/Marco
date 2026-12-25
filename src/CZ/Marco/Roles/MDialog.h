@@ -30,6 +30,8 @@
  *
  * It always has the size its content needs: if it changes while it's open (a longer message, rows
  * added, controls shown or hidden) the dialog gets taller or shorter with it, and wider if needed.
+ * The user can only make it wider: its height is always its content's, and it's never narrower than
+ * it was opened (Width, or the one set with layout().setWidth() before).
  */
 class CZ::MDialog : public MToplevel
 {
@@ -82,6 +84,12 @@ public:
     /** @brief Opens it over @p parent. */
     void open(MToplevel &parent) noexcept;
 
+    /**
+     * @brief Opens it on its own, or over the window set before with setParentToplevel() or
+     *        setForeignParent().
+     */
+    void open() noexcept;
+
     /** @brief Closes it (no button action runs). */
     void close() noexcept;
 
@@ -114,6 +122,9 @@ private:
 
     void trigger(Button &button) noexcept;
     void fit(SkScalar width) noexcept;
+    SkISize contentSize() noexcept;
+    void wrapTexts(SkScalar width) noexcept;
+    SkScalar m_minWidth { Width };
     SkISize m_contentSize { -1, -1 }; // What the content needed the last time (-1: not opened with open())
     std::vector<std::unique_ptr<Button>> m_buttons;
     std::vector<std::unique_ptr<AKNode>> m_owned;
