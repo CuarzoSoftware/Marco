@@ -22,7 +22,7 @@ MMenuView::MMenuView(AKNode *parent) noexcept :
     selectionOutline.setPassive();
     selectionOutline.layout().setPositionType(YGPositionTypeAbsolute);
 
-    onChildAdded.subscribe(this, [this](AKNode *, AKNode *node){
+    onChildAdded.subscribe(this, [this](AKNode *node, AKNode *){
         if (auto *item { dynamic_cast<MMenuItem*>(node) })
             item->applyStyle(m_style);
 
