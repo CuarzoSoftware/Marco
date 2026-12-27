@@ -2,6 +2,7 @@
 #include <CZ/Ream/WL/RWLSubpixel.h>
 #include <CZ/Marco/MScreen.h>
 #include <CZ/Marco/MApp.h>
+#include <algorithm>
 
 using namespace CZ;
 
@@ -24,7 +25,21 @@ void MWlOutput::mode(void *data, wl_output *output, UInt32 flags, Int32 width, I
 {
     CZ_UNUSED(output)
     MScreen &screen { *static_cast<MScreen*>(data) };
-    screen.m_pending.modes.emplace_back(SkISize::Make(width, height), refresh, bool(flags & WL_OUTPUT_MODE_CURRENT), bool(flags & WL_OUTPUT_MODE_PREFERRED));
+    auto &modes { screen.m_pending.modes };
+    const MScreen::Mode mode { SkISize::Make(width, height), refresh, bool(flags & WL_OUTPUT_MODE_CURRENT), bool(flags & WL_OUTPUT_MODE_PREFERRED) };
+
+    // Sent again when it changes (maybe only the new one): a single current mode, and none repeated
+    if (mode.isCurrent)
+        for (auto &m : modes)
+            m.isCurrent = false;
+
+    const auto it { std::find_if(modes.begin(), modes.end(), [&mode](const auto &m){ return m.size == mode.size && m.refresh == mode.refresh; }) };
+
+    if (it != modes.end())
+        *it = mode;
+    else
+        modes.push_back(mode);
+
     screen.m_changes.add(MScreen::Modes);
 }
 
