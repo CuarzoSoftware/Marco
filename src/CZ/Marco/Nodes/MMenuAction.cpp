@@ -104,6 +104,15 @@ void MMenuAction::setIconProvider(AKImageFrame::ImageProvider provider, bool tin
     icon->setImageProvider(std::move(provider));
 }
 
+void MMenuAction::setAsyncIconProvider(AKImageFrame::AsyncImageProvider provider, bool tinted) noexcept
+{
+    if (!provider)
+        return icon.reset();
+
+    makeIcon(tinted);
+    icon->setAsyncImageProvider(std::move(provider));
+}
+
 void MMenuAction::setShortcut(const HNShortcut &value) noexcept
 {
     if (value.empty())

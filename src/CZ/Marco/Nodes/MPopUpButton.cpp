@@ -31,6 +31,8 @@ void MPopUpButton::openMenu(const CZPointerButtonEvent &event) noexcept
 
         if (const auto &provider { itemIcon(i) })
             action.setIconProvider(provider);
+        else if (const auto &asyncProvider { itemAsyncIcon(i) })
+            action.setAsyncIconProvider(asyncProvider);
     }
 
     menu.popup(*this, &event);

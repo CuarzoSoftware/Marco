@@ -31,6 +31,9 @@ public:
     /** @brief The icon, from images made for the size it's drawn at (see AKImageFrame::setImageProvider()). */
     void setIconProvider(AKImageFrame::ImageProvider provider, bool tinted = false) noexcept;
 
+    /** @brief Like setIconProvider(), without waiting for the images (see AKImageFrame::setAsyncImageProvider()). */
+    void setAsyncIconProvider(AKImageFrame::AsyncImageProvider provider, bool tinted = false) noexcept;
+
     /** @brief Sets the shortcut shown at the end, e.g. "⌃C" or "Ctrl+C" (empty removes it). Display only. */
     void setShortcut(const HNShortcut &shortcut) noexcept;
 
