@@ -49,7 +49,7 @@ MMenu::MMenu() noexcept : MPopup()
     };
 
     // Opened again from the top
-    onMappedChanged.subscribe(this, [this]{
+    m_mappedScroll = onMappedChanged.subscribe(this, [this]{
         if (!mapped())
         {
             m_scrollDirection = 0;
@@ -63,7 +63,7 @@ MMenu::MMenu() noexcept : MPopup()
     // For the keys (see keyboardKeyEvent())
     setKeyboardFocusable(true);
 
-    onMappedChanged.subscribe(this, [this]{
+    m_mappedFocus = onMappedChanged.subscribe(this, [this]{
         // Its keys go up to the menu too (see handleKey())
         if (mapped() && m_searchField)
             return m_searchField->editor.setKeyboardFocus(true);
@@ -520,6 +520,10 @@ void MMenu::ScrollArrow::pointerLeaveEvent(const CZPointerLeaveEvent &event)
 
 MMenu::~MMenu()
 {
+    // Destroyed while open: ~MPopup() unmaps it, when the members these use are gone
+    delete m_mappedScroll;
+    delete m_mappedFocus;
+
     m_items.clear();
     m_submenus.clear();
 

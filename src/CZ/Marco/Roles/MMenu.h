@@ -209,6 +209,7 @@ private:
     AKContainer m_clip { YGFlexDirectionColumn, true, this }; // The view, scrolled inside it
     ScrollArrow m_upArrow { true, this }, m_downArrow { false, this };
     std::unique_ptr<CZTimer> m_scrollTimer; // While an arrow is hovered
+    CZListener *m_mappedScroll, *m_mappedFocus; // Deleted before the members they use
     SkScalar m_scrollOffset { 0.f };
     Int32 m_scrollDirection { 0 };          // -1 up, 1 down, 0 none
     bool m_scrolling { false };              // Ticking (m_scrollTimer is one-shot, restarted each tick)
