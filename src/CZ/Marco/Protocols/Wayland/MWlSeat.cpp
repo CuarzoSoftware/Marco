@@ -1,6 +1,7 @@
 #include <CZ/Marco/Protocols/Wayland/MWlSeat.h>
 #include <CZ/Marco/Protocols/Wayland/MWlPointer.h>
 #include <CZ/Marco/Protocols/Wayland/MWlKeyboard.h>
+#include <CZ/Marco/Protocols/Wayland/MWlTouch.h>
 #include <CZ/Marco/MApp.h>
 #include <CZ/Marco/Protocols/PointerGestures/MPointerGestures.h>
 
@@ -25,7 +26,9 @@ void MWlSeat::capabilities(void *data, wl_seat *seat, UInt32 capabilities)
         wl_keyboard_add_listener(app->wl.keyboard, &MWlKeyboard::Listener, nullptr);
     }
 
-    // TODO: Handle removal
+    MWlTouch::SetAvailable(seat, capabilities & WL_SEAT_CAPABILITY_TOUCH);
+
+    // TODO: Handle removal of the others
 }
 
 void MWlSeat::name(void *data, wl_seat *seat, const char *name)

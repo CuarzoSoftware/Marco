@@ -73,7 +73,7 @@ void MMenuItem::pointerButtonEvent(const CZPointerButtonEvent &event)
     if (view)
         view->setOutlinePressed(event.pressed);
 
-    if (event.pressed)
+    if (event.pressed || event.cancelled)
         return;
 
     // Blinks, then runs onClicked and notifies onItemActivated (see MMenuView::activate()).

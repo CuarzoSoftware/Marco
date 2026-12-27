@@ -1,3 +1,4 @@
+#include <CZ/Marco/Protocols/Wayland/MWlTouch.h>
 #include <CZ/Marco/Roles/MDND.h>
 #include <CZ/Marco/Private/MSurfacePrivate.h>
 #include <CZ/Marco/MApp.h>
@@ -76,6 +77,7 @@ bool MDND::start(MSurface &origin, const CZInputEvent &event, const std::vector<
     }
 
     wl_data_device_start_drag(app->wl.dataDevice, m_source, origin.wlSurface(), wlSurface(), event.serial);
+    MWlTouch::Taken(event);
     setMapped(true);
     update(true);
     return true;

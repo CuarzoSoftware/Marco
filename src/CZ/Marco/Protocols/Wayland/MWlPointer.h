@@ -23,7 +23,8 @@ struct MWlPointer
     // The cursor of the device that has it: the pointer or a tablet tool
     static void SetCursorFromFocus() noexcept;
 
-    // A tablet tool doesn't have the cursor anymore: the pointer does, if it's over a surface
+    // Neither a tablet tool nor a finger is the pointer anymore: the mouse is, if it's over a surface. After a
+    // finger, only once the mouse is used again: nothing gets hovered where it was left
     static void Restore() noexcept;
 
     static constexpr wl_pointer_listener Listener

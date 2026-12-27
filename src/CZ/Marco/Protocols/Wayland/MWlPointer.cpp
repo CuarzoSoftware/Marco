@@ -88,6 +88,7 @@ void MWlPointer::motion(void *data, wl_pointer *pointer, UInt32 time, wl_fixed_t
     CZ_UNUSED(time)
 
     Pos.set(wl_fixed_to_double(x), wl_fixed_to_double(y));
+    Restore();
 
     CZPointerMoveEvent e {};
     e.pos = Pos;
@@ -99,6 +100,9 @@ void MWlPointer::button(void *data, wl_pointer *pointer, UInt32 serial, UInt32 t
     CZ_UNUSED(data)
     CZ_UNUSED(pointer)
     CZ_UNUSED(time)
+
+    if (state == WL_POINTER_BUTTON_STATE_PRESSED)
+        Restore();
 
     CZPointerButtonEvent e {};
     e.serial = serial;
@@ -165,6 +169,7 @@ void MWlPointer::frame(void *data, wl_pointer *pointer)
     if (!app->m_pendingScrollEvent)
         return;
 
+    Restore();
     CZCore::Get()->sendEvent(*app->m_pendingScrollEvent, *AKApp::Get());
     app->m_pendingScrollEvent = std::nullopt;
 }
@@ -271,6 +276,6 @@ void MWlPointer::SetCursorFromFocus() noexcept
 {
     if (MCursor *cursor { MTablet::ActiveCursor() })
         cursor->update();
-    else
+    else if (!AKApp::Get()->touch().hasPointer()) // A finger has no cursor: the pointer keeps its own
         Cursor().update();
 }

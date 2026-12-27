@@ -1,5 +1,6 @@
 #include <CZ/Core/CZMouseSettings.h>
 #include <CZ/AK/AKLog.h>
+#include <CZ/Marco/Protocols/Wayland/MWlTouch.h>
 #include <CZ/Marco/Private/MToplevelPrivate.h>
 #include <CZ/Marco/MApp.h>
 #include <CZ/Marco/MTheme.h>
@@ -243,7 +244,10 @@ void MToplevel::Imp::handleRootPointerButtonEvent(const CZPointerButtonEvent &ev
         resizeEdges |= XDG_TOPLEVEL_RESIZE_EDGE_BOTTOM;
 
     if (resizeEdges)
+    {
         xdg_toplevel_resize(xdgToplevel, MApp::Get()->wl.seat, event.serial, resizeEdges);
+        MWlTouch::Taken(event);
+    }
     else if (
         obj.scene().pointerFocus() &&
         obj.scene().pointerFocus()->userCaps.has(UCWindowMove) &&
@@ -271,6 +275,7 @@ void MToplevel::Imp::handleRootPointerButtonEvent(const CZPointerButtonEvent &ev
         moveClickMs = now;
         moveClickPos = pointerPos;
         xdg_toplevel_move(xdgToplevel, MApp::Get()->wl.seat, event.serial);
+        MWlTouch::Taken(event);
     }
 }
 

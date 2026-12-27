@@ -1,6 +1,7 @@
 #include <CZ/Marco/Nodes/MMenuView.h>
 #include <CZ/Marco/Roles/MMenu.h>
 #include <CZ/Core/CZTimer.h>
+#include <CZ/Core/Events/CZPointerLeaveEvent.h>
 #include <CZ/Core/CZWeak.h>
 #include <CZ/Marco/Nodes/MMenuItem.h>
 #include <CZ/Marco/Nodes/MMenuDivider.h>
@@ -16,6 +17,7 @@ MMenuView::MMenuView(AKNode *parent) noexcept :
     AKContainer(YGFlexDirectionColumn, false, parent),
     selectionOutline(AKTheme::SystemBlue.light(), CZBorderRadius::Make(4))
 {
+    userCaps.add(UCTouchHold); // It's like holding the button: the item is chosen when it's released
     layout().setAlignItems(YGAlignStretch);
     layout().setMinWidth(160.f);
 
@@ -194,7 +196,8 @@ void MMenuView::pointerLeaveEvent(const CZPointerLeaveEvent &event)
         return;
 
     // Left for its submenu (see MMenu::addMenu()): the item stays selected while it's shown
-    if (m_activeItem && m_activeItem->submenu() && m_activeItem->submenu()->mapped())
+    // (and if tapped, until it is)
+    if (m_activeItem && m_activeItem->submenu() && (event.touchId || m_activeItem->submenu()->mapped()))
         return;
 
     setActiveItem(nullptr);

@@ -7,10 +7,10 @@
 
 using namespace CZ;
 
-// The mouse while a tablet tool has the cursor: Kay ignores it (see AKTablet)
+// The mouse while a tablet tool or a finger is the pointer: Kay ignores it (see AKTablet and AKTouch)
 static bool Ignored(const CZInputEvent &event) noexcept
 {
-    return event.isPointerEvent() && AKApp::Get()->tablet().focus();
+    return event.isPointerEvent() && (AKApp::Get()->tablet().focus() || AKApp::Get()->touch().hasPointer());
 }
 
 void MPointerInput::Entered(const CZInputEvent &event, MSurface &surface) noexcept
