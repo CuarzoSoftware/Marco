@@ -1,5 +1,6 @@
-#include <CZ/Marco/Private/MHelpTagPrivate.h>
-#include <CZ/Marco/Private/MPopupPrivate.h>
+#include <CZ/Marco/Private/MCursor.h>
+#include <CZ/Marco/Private/MPointerInput.h>
+#include <CZ/Marco/Protocols/Tablet/MTablet.h>
 #include <CZ/Marco/Protocols/Wayland/MWlPointer.h>
 #include <CZ/Marco/Protocols/CursorShape/cursor-shape-v1-client.h>
 #include <CZ/Marco/Roles/MSurface.h>
@@ -9,9 +10,42 @@
 
 using namespace CZ;
 
-static std::optional<CZCursorShape> LastSentCursor;
-static UInt32 LastSentCursorImage { 0 }; // MApp::m_cursorImage of the image shown, 0 if a shape (or nothing) is
-static bool CursorLost { true }; // The pointer entered a surface: its cursor is whatever it was until it's set
+namespace
+{
+    class PointerCursor final : public MCursor
+    {
+        wp_cursor_shape_device_v1 *shapes() noexcept override { return MApp::Get()->wl.cursorShapePointer; }
+        UInt32 enterSerial() const noexcept override { return AKApp::Get()->pointer().history().enter.serial; }
+        void setSurface(wl_surface *surface, SkIPoint hotspot) noexcept override
+        {
+            wl_pointer_set_cursor(MApp::Get()->wl.pointer, enterSerial(), surface, hotspot.x(), hotspot.y());
+        }
+    };
+
+    PointerCursor &Cursor() noexcept
+    {
+        static auto *cursor { new PointerCursor() }; // Never destroyed: the display is gone by then
+        return *cursor;
+    }
+
+    // Where the pointer is, also while a tablet tool has the cursor (see Restore())
+    CZWeak<MSurface> Focus;
+    SkPoint Pos { 0.f, 0.f };
+    UInt32 EnterSerial { 0 };
+}
+
+void MWlPointer::Restore() noexcept
+{
+    if (!Focus || AKApp::Get()->pointer().focus())
+        return;
+
+    Cursor().lost();
+
+    CZPointerEnterEvent e {};
+    e.pos = Pos;
+    e.serial = EnterSerial;
+    MPointerInput::Entered(e, *Focus);
+}
 
 void MWlPointer::enter(void *data, wl_pointer *pointer, UInt32 serial, wl_surface *surface, wl_fixed_t x, wl_fixed_t y)
 {
@@ -22,15 +56,15 @@ void MWlPointer::enter(void *data, wl_pointer *pointer, UInt32 serial, wl_surfac
     if (!surface)
         return;
 
-    MSurface *surf { static_cast<MSurface*>(wl_surface_get_user_data(surface)) };
-    CursorLost = true;
+    Focus.reset(static_cast<MSurface*>(wl_surface_get_user_data(surface)));
+    Pos.set(wl_fixed_to_double(x), wl_fixed_to_double(y));
+    EnterSerial = serial;
+    Cursor().lost();
 
     CZPointerEnterEvent e {};
-    e.pos.fX = wl_fixed_to_double(x);
-    e.pos.fY = wl_fixed_to_double(y);
+    e.pos = Pos;
     e.serial = serial;
-
-    CZCore::Get()->sendEvent(e, surf->scene());
+    MPointerInput::Entered(e, *Focus);
 }
 
 void MWlPointer::leave(void *data, wl_pointer *pointer, UInt32 serial, wl_surface *surface)
@@ -38,13 +72,13 @@ void MWlPointer::leave(void *data, wl_pointer *pointer, UInt32 serial, wl_surfac
     CZ_UNUSED(data)
     CZ_UNUSED(pointer)
 
+    Focus.reset();
+
     if (!surface) return;
 
     CZPointerLeaveEvent e {};
     e.serial = serial;
-
-    CZCore::Get()->sendEvent(e, *AKApp::Get());
-    MHelpTagInput::Left();
+    MPointerInput::Left(e);
 }
 
 void MWlPointer::motion(void *data, wl_pointer *pointer, UInt32 time, wl_fixed_t x, wl_fixed_t y)
@@ -53,12 +87,11 @@ void MWlPointer::motion(void *data, wl_pointer *pointer, UInt32 time, wl_fixed_t
     CZ_UNUSED(pointer)
     CZ_UNUSED(time)
 
-    CZPointerMoveEvent e {};
-    e.pos.fX = wl_fixed_to_double(x);
-    e.pos.fY = wl_fixed_to_double(y);
+    Pos.set(wl_fixed_to_double(x), wl_fixed_to_double(y));
 
-    CZCore::Get()->sendEvent(e, *AKApp::Get());
-    MHelpTagInput::PointerMoved(); // After the scene found what's under it
+    CZPointerMoveEvent e {};
+    e.pos = Pos;
+    MPointerInput::Moved(e);
 }
 
 void MWlPointer::button(void *data, wl_pointer *pointer, UInt32 serial, UInt32 time, UInt32 button, UInt32 state)
@@ -71,39 +104,7 @@ void MWlPointer::button(void *data, wl_pointer *pointer, UInt32 serial, UInt32 t
     e.serial = serial;
     e.button = button;
     e.pressed = state == WL_POINTER_BUTTON_STATE_PRESSED;
-
-    if (e.pressed)
-        MPopup::Imp::Pressed();
-
-    CZCore::Get()->sendEvent(e, *AKApp::Get());
-
-    if (e.pressed)
-        MHelpTagInput::Pressed();
-
-    /*
-    auto &p { app()->pointer() };
-    if (!p.focus()) return;
-
-    if (p.focus()->role() != MSurface::Role::Popup || (p.focus()->role() == MSurface::Role::SubSurface && !static_cast<MSubsurface*>(p.focus())->isChildOfRole(MSurface::Role::Popup)))
-    {
-        for (auto *surface : app()->surfaces())
-            if (surface->role() == MSurface::Role::Popup)
-                surface->setMapped(false);
-    }
-
-    if (state == WL_POINTER_BUTTON_STATE_PRESSED)
-        p.m_pressedButtons.insert(button);
-    else
-        p.m_pressedButtons.erase(button);
-
-    p.m_eventHistory.button.setMs(time);
-    p.m_eventHistory.button.setUs(AKTime::us());
-    p.m_eventHistory.button.setSerial(serial);
-    p.m_eventHistory.button.setButton((CZ::CZPointerButtonEvent::Button)button);
-    p.m_eventHistory.button.setState((CZ::CZPointerButtonEvent::State)state);
-    p.m_eventHistory.button.ignore();
-    CZCore::Get()->sendEvent(p.m_eventHistory.button, p.focus()->scene());
-*/
+    MPointerInput::Button(e, e.pressed);
 }
 
 void MWlPointer::axis(void *data, wl_pointer *pointer, UInt32 time, UInt32 axis, wl_fixed_t value)
@@ -268,66 +269,8 @@ void MWlPointer::axis_relative_direction(void *data, wl_pointer *pointer, UInt32
 
 void MWlPointer::SetCursorFromFocus() noexcept
 {
-    auto app { MApp::Get() };
-    auto kay { AKApp::Get() };
-    const bool focused { kay->pointer().focus() && kay->pointer().focus()->pointerFocus() };
-
-    // An image set by the app (MApp::setCursorImage()) instead of the focused node's shape
-    if (focused && app->m_cursorImage && app->m_cursorSurface)
-    {
-        if (CursorLost || LastSentCursorImage != app->m_cursorImage)
-        {
-            wl_pointer_set_cursor(
-                app->wl.pointer,
-                kay->pointer().history().enter.serial,
-                app->m_cursorSurface,
-                app->m_cursorHotspot.x(), app->m_cursorHotspot.y());
-            LastSentCursorImage = app->m_cursorImage;
-            CursorLost = false;
-        }
-        return;
-    }
-
-    // Back from an image: whatever follows is sent again
-    const bool again { LastSentCursorImage != 0 || (focused && CursorLost) };
-    LastSentCursorImage = 0;
-
-    if (focused)
-        CursorLost = false;
-
-    if (!focused)
-    {
-        if (again || !LastSentCursor || LastSentCursor.value() != CZCursorShape::Default)
-        {
-            wp_cursor_shape_device_v1_set_shape(
-                app->wl.cursorShapePointer,
-                kay->pointer().history().enter.serial,
-                (UInt32)CZCursorShape::Default);
-            LastSentCursor = CZCursorShape::Default;
-        }
-        return;
-    }
-
-    if (kay->pointer().focus()->pointerFocus()->cursor())
-    {
-        if (again || !LastSentCursor || LastSentCursor != kay->pointer().focus()->pointerFocus()->cursor())
-        {
-            wp_cursor_shape_device_v1_set_shape(
-                app->wl.cursorShapePointer,
-                kay->pointer().history().enter.serial,
-                (UInt32)kay->pointer().focus()->pointerFocus()->cursor().value());
-            LastSentCursor = kay->pointer().focus()->pointerFocus()->cursor();
-        }
-    }
+    if (MCursor *cursor { MTablet::ActiveCursor() })
+        cursor->update();
     else
-    {
-        if (again || LastSentCursor)
-        {
-            wl_pointer_set_cursor(
-                app->wl.pointer,
-                kay->pointer().history().enter.serial,
-                NULL, 0, 0);
-            LastSentCursor = std::nullopt;
-        }
-    }
+        Cursor().update();
 }

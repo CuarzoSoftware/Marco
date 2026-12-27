@@ -4,6 +4,7 @@
 #include <CZ/Marco/Protocols/CursorShape/cursor-shape-v1-client.h>
 #include <CZ/Marco/Protocols/Wayland/MWlPointer.h>
 #include <CZ/Marco/MApp.h>
+#include <CZ/Marco/Protocols/Tablet/MTablet.h>
 #include <CZ/Marco/MCommands.h>
 #include <CZ/Core/CZWeak.h>
 #include <CZ/Marco/Private/MSurfacePrivate.h>
@@ -216,18 +217,17 @@ void MApp::requestActivationToken(std::function<void(const std::string &)> done,
     auto *token { xdg_activation_v1_get_activation_token(wl.activation) };
     xdg_activation_token_v1_add_listener(token, &ActivationTokenListener, new ActivationTokenCallback(std::move(done)));
 
-    // The user's latest action (a click or a key) is the trigger: the compositor checks it went to us
-    const auto &button { AKApp::Get()->pointer().history().button };
-    const auto &key { AKApp::Get()->keyboard().history().key };
+    // The user's latest action (a click, a tap or a key) is the trigger: the compositor checks it went to us
+    const CZInputEvent &input { AKApp::Get()->latestInput() };
 
-    if (const UInt32 serial { std::max(button.serial, key.serial) }; serial != 0)
-        xdg_activation_token_v1_set_serial(token, serial, wl.seat);
+    if (input.serial != 0)
+        xdg_activation_token_v1_set_serial(token, input.serial, wl.seat);
 
     if (!appId.empty())
         xdg_activation_token_v1_set_app_id(token, appId.c_str());
 
     // The surface asking, the one that got it: some compositors refuse it unless it has the focus
-    const AKScene *focus { button.serial > key.serial ? AKApp::Get()->pointer().focus() : AKApp::Get()->keyboard().focus() };
+    const AKScene *focus { input.isKeyboardEvent() ? AKApp::Get()->keyboard().focus() : AKApp::Get()->pointer().focus() };
     wl_surface *from { nullptr };
 
     for (MSurface *surface : surfaces())
@@ -637,31 +637,21 @@ bool MApp::setCursorImage(const SkPixmap &pixels, SkIPoint hotspot, Int32 scale)
     if (!buffer)
         return false;
 
-    if (!m_cursorSurface)
-        m_cursorSurface = wl_compositor_create_surface(wl.compositor);
-
-    if (!m_cursorSurface)
-    {
-        wl_buffer_destroy(buffer);
-        return false;
-    }
-
-    wl_surface_set_buffer_scale(m_cursorSurface, scale);
-    wl_surface_attach(m_cursorSurface, buffer, 0, 0);
-    wl_surface_damage_buffer(m_cursorSurface, 0, 0, width, height);
-    wl_surface_commit(m_cursorSurface);
-
-    if (m_cursorBuffer)
-        wl_buffer_destroy(m_cursorBuffer);
-
+    auto *previous { m_cursorBuffer };
     m_cursorBuffer = buffer;
     m_cursorHotspot = hotspot;
+    m_cursorScale = scale;
 
     if (++m_cursorImageCount == 0)
         m_cursorImageCount = 1;
 
     m_cursorImage = m_cursorImageCount;
     MWlPointer::SetCursorFromFocus();
+
+    // Not the one shown anymore
+    if (previous)
+        wl_buffer_destroy(previous);
+
     return true;
 }
 
@@ -864,4 +854,9 @@ void MApp::PlayInterfaceSound(const std::string &name) noexcept
 
     if (r >= 0)
         sd_bus_flush(bus->bus());
+}
+
+const std::vector<std::shared_ptr<CZInputDevice>> &MApp::tabletDevices() const noexcept
+{
+    return MTablet::Devices();
 }

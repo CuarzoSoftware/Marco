@@ -12,6 +12,8 @@
 #include <CZ/Marco/Protocols/WlrLayerShell/wlr-layer-shell-unstable-v1-client.h>
 #include <CZ/Marco/Protocols/CursorShape/cursor-shape-v1-client.h>
 #include <CZ/Marco/Protocols/PointerGestures/MPointerGestures.h>
+#include <CZ/Marco/Protocols/Tablet/MTablet.h>
+#include <CZ/Marco/Protocols/Tablet/tablet-v2-client.h>
 #include <CZ/Marco/Protocols/XdgActivation/xdg-activation-v1-client.h>
 #include <CZ/Marco/Protocols/XdgForeign/xdg-foreign-unstable-v2-client.h>
 #include <CZ/Marco/Protocols/ImageCapture/ext-image-capture-source-v1-client.h>
@@ -82,6 +84,7 @@ void MWlRegistry::global(void *data, wl_registry *registry, UInt32 name, const c
     {
         wl.seat.set(wl_registry_bind(registry, name, &wl_seat_interface, std::min(version, 9u)), name);
         wl_seat_add_listener(wl.seat, &MWlSeat::Listener, NULL);
+        MTablet::MakeSeat();
     }
     else if (!wl.xdgDecorationManager && strcmp(interface, zxdg_decoration_manager_v1_interface.name) == 0)
     {
@@ -134,6 +137,11 @@ void MWlRegistry::global(void *data, wl_registry *registry, UInt32 name, const c
     else if (!wl.cursorShapeManager && strcmp(interface, wp_cursor_shape_manager_v1_interface.name) == 0)
     {
         wl.cursorShapeManager.set(wl_registry_bind(registry, name, &wp_cursor_shape_manager_v1_interface, version), name);
+    }
+    else if (!wl.tabletManager && strcmp(interface, zwp_tablet_manager_v2_interface.name) == 0)
+    {
+        wl.tabletManager.set(wl_registry_bind(registry, name, &zwp_tablet_manager_v2_interface, std::min<UInt32>(version, 2)), name);
+        MTablet::MakeSeat();
     }
     else if (MPointerGestures::Bind(registry, name, interface, version))
     {

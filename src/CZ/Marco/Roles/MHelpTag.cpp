@@ -94,7 +94,10 @@ void MHelpTagInput::PointerMoved() noexcept
     AKNode *node { TipNode(tip) };
     const SkPoint pos { AKApp::Get()->pointer().pos() };
 
-    if (pos == LastPos && node == LastNode.get())
+    // A pen in the air is never completely still
+    const SkScalar tolerance { AKApp::Get()->tablet().focus() ? 3.f : 0.f };
+
+    if (node == LastNode.get() && SkPoint::Distance(pos, LastPos) <= tolerance)
         return;
 
     LastPos = pos;

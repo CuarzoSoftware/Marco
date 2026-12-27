@@ -94,6 +94,10 @@ struct wp_cursor_shape_manager_v1;
 struct xdg_activation_v1;
 struct zxdg_importer_v2;
 struct wp_cursor_shape_device_v1;
+/** @brief %Wayland tablet-v2 manager. */
+struct zwp_tablet_manager_v2;
+/** @brief %Wayland tablet-v2 seat. */
+struct zwp_tablet_seat_v2;
 struct ext_session_lock_manager_v1;
 
 #endif // MARCO_H

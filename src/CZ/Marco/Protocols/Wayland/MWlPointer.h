@@ -20,7 +20,11 @@ struct MWlPointer
     static void axis_value120(void *data, wl_pointer *pointer, UInt32 axis, Int32 value120);
     static void axis_relative_direction(void *data, wl_pointer *pointer, UInt32 axis, UInt32 direction);
 
+    // The cursor of the device that has it: the pointer or a tablet tool
     static void SetCursorFromFocus() noexcept;
+
+    // A tablet tool doesn't have the cursor anymore: the pointer does, if it's over a surface
+    static void Restore() noexcept;
 
     static constexpr wl_pointer_listener Listener
     {

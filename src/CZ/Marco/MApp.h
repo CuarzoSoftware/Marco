@@ -109,6 +109,8 @@ public:
         MProxy<ext_foreign_toplevel_image_capture_source_manager_v1> toplevelCaptureSourceManager; ///< ext-image-capture-source for toplevels (MForeignToplevelManagerExt).
         MProxy<wp_cursor_shape_manager_v1> cursorShapeManager; ///< cursor-shape-v1 (required).
         MProxy<wp_cursor_shape_device_v1> cursorShapePointer; ///< The cursor shape device of pointer.
+        MProxy<zwp_tablet_manager_v2> tabletManager; ///< tablet-v2 (graphics tablets, see AKTablet).
+        MProxy<zwp_tablet_seat_v2> tabletSeat; ///< The seat's tablets (if tabletManager is available).
         MProxy<xdg_activation_v1> activation; ///< xdg-activation (MToplevel::activate(), requestActivationToken()).
         MProxy<zxdg_importer_v2> importer; ///< xdg-foreign v2 (MToplevel::setForeignParent()).
     };
@@ -168,6 +170,13 @@ public:
     /** @brief The compositor's screens (wl_output), see onScreenPlugged and onScreenUnplugged. */
     const std::vector<MScreen*> &screens() const noexcept { return m_screens; }
 
+    /**
+     * @brief The graphics tablets plugged in, and their pads: CZInputDevice::caps tells them apart.
+     *
+     * Known shortly after the app starts, see onTabletDevicesChanged. For what they do see AKTablet.
+     */
+    const std::vector<std::shared_ptr<CZInputDevice>> &tabletDevices() const noexcept;
+
     /** @brief Background blur masks supported by the compositor (NoMaskCap if unknown). */
     CZBitset<MaskingCapabilities> maskingCapabilities() const noexcept { return m_maskingcaps; }
 
@@ -214,7 +223,7 @@ public:
     CZSignal<CZColorScheme> onColorSchemeChanged;
 
     /**
-     * @brief Shows an image as the pointer's cursor, instead of the shape of the node under it
+     * @brief Shows an image as the cursor (the pointer's or the pen's), instead of the shape of the node under it
      *        (see AKNode::setCursor()), until clearCursorImage().
      *
      * For cursors the standard shapes (CZCursorShape) don't have. Meant to be set while the pointer
@@ -258,6 +267,9 @@ public:
 
     /** @brief Emitted when a screen is removed, before it is destroyed. */
     CZSignal<MScreen&> onScreenUnplugged;
+
+    /** @brief Emitted when tabletDevices() changes. */
+    CZSignal<> onTabletDevicesChanged;
 
     /** @brief Emitted when appId() changes. */
     CZSignal<> onAppIdChanged;
@@ -339,6 +351,7 @@ private:
     friend class MScreen;
     friend struct MWlRegistry;
     friend struct MWlPointer;
+    friend class MCursor;
     friend struct MWlOutput;
     friend struct MLvrBackgroundBlurManager;
     friend struct MLvrPrivateHandleManager;
@@ -374,11 +387,11 @@ private:
     UInt32 m_sessionLockGlobalVersion { 0 };
     std::unique_ptr<MSessionLockManager> m_sessionLockManager;
 
-    // setCursorImage(): its surface and buffer. m_cursorImage is 0 without one, and another number
-    // for each image set (so MWlPointer knows when to send it)
-    wl_surface *m_cursorSurface { nullptr };
+    // setCursorImage(): its buffer. m_cursorImage is 0 without one, and another number for each
+    // image set (so MCursor knows when to send it)
     wl_buffer *m_cursorBuffer { nullptr };
     SkIPoint m_cursorHotspot { 0, 0 };
+    Int32 m_cursorScale { 1 };
     UInt32 m_cursorImage { 0 }, m_cursorImageCount { 0 };
 
     // Animations are stepped when a frame is due (a frame callback came), not on CZCore's fixed
