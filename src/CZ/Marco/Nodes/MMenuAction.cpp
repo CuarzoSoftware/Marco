@@ -8,6 +8,9 @@ using namespace CZ;
 
 static constexpr SkScalar kCheckSize { 10.f };
 
+// Longer titles (e.g. the address of an untitled page) end with an ellipsis
+static constexpr SkScalar kMaxTextWidth { 600.f };
+
 // A filled check mark in a 12x12 box (scaled to the node).
 static SkPath CheckPath() noexcept
 {
@@ -33,6 +36,8 @@ MMenuAction::MMenuAction(const std::string &text, AKNode *parent) noexcept :
     check.setVisible(false);
 
     this->text.setPassive();
+    this->text.layout().setMaxWidth(kMaxTextWidth);
+    this->text.setTruncates(true);
     spacer.layout().setFlex(10.f);
     applyColors();
     itemReady();
@@ -52,6 +57,7 @@ void MMenuAction::applyStyle(const MMenuStyle &style) noexcept
     layout().setPadding(YGEdgeHorizontal, style.paddingHorizontal * k);
     check.layout().setWidth(kCheckSize * k);
     check.layout().setHeight(kCheckSize * k);
+    text.layout().setMaxWidth(kMaxTextWidth * k);
     text.setFontSize(style.fontSize * k);
     text.setFontStyle(SkFontStyle(style.fontWeight, SkFontStyle::kNormal_Width, SkFontStyle::kUpright_Slant));
 
