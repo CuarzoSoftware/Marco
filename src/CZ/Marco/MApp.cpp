@@ -250,10 +250,16 @@ void MApp::launch(std::vector<std::string> argv, std::vector<std::string> env) n
     });
 }
 
+/// Made the first time it's opened
+static std::unique_ptr<MAboutWindow> s_about;
+
 int MApp::run() noexcept
 {
     while (running())
         dispatch(-1);
+
+    // Its window needs the app: in the destructor it's too late, Get() already returns nullptr
+    s_about.reset();
     return m_exitCode;
 }
 
@@ -504,7 +510,6 @@ bool MApp::init() noexcept
 static std::shared_ptr<HNClientAPI::HNClient> s_heaven;
 static bool s_heavenTried { false };
 static std::optional<MAboutWindow::Info> s_aboutInfo;
-static std::unique_ptr<MAboutWindow> s_about;
 static std::function<void()> s_quit;
 
 MApp::~MApp() noexcept

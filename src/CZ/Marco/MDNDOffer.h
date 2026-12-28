@@ -5,6 +5,7 @@
 #include <CZ/Core/CZObject.h>
 #include <CZ/Core/CZBitset.h>
 #include <wayland-client-protocol.h>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -15,7 +16,8 @@
  * surface under the pointer. Only valid until the leave or drop signal returns.
  *
  * To be a valid drop target, call accept() with one of the mimeTypes() (and setActions()) when the
- * drag enters or moves. On drop, read the data with receive() and call finish().
+ * drag enters or moves. On drop, read the data with receive() and call finish() once it was all read. To read it
+ * without blocking, after the signal returned, use finishLater().
  */
 class CZ::MDNDOffer final : public CZObject
 {
@@ -54,8 +56,17 @@ public:
      */
     Int32 receive(const std::string &mimeType) noexcept;
 
-    /// Tells the source the drop was completed (after receive()).
+    /// Tells the source the drop was completed. Only once the data was read: some apps don't send it after this.
     void finish() noexcept;
+
+    /**
+     * @brief Keeps the drop unfinished after the drop signal returns, to read the data in the background.
+     *
+     * It must be called after receive(). The offer can't be used anymore.
+     *
+     * @return A handle to release (reset) when the data was read or isn't wanted anymore: the drop is finished then.
+     */
+    std::shared_ptr<void> finishLater() noexcept;
 
     /// The underlying wl_data_offer.
     wl_data_offer *offer() const noexcept { return m_offer; }
