@@ -1,17 +1,40 @@
-# Marco
-
+<img style="position:absolute;height:72px;margin:0px;padding:0;top:400px" height="72" src="doxygen/img/Logo.svg" alt="Marco's logo"/>
 <p align="left">
   <a href="https://github.com/CuarzoSoftware/Marco/blob/main/LICENSE">
     <img src="https://img.shields.io/badge/license-LGPLv2.1-blue.svg" alt="Marco is released under the LGPLv2.1 license." />
   </a>
   <a href="https://github.com/CuarzoSoftware/Marco">
-    <img src="https://img.shields.io/badge/version-0.1.0-brightgreen" alt="Current Marco version." />
+    <img src="https://img.shields.io/badge/version-0.1.0--alpha-brightgreen" alt="Current Marco version." />
   </a>
 </p>
 
-> This project is part of the [Cuarzo Framework](https://cuarzosoftware.github.io/CuarzoSoftware/). Follow the instructions there to build and install it.
+# Marco
 
-**Marco** is a C++ library for building Wayland applications, built on [Kay](https://github.com/CuarzoSoftware/Kay).
+> ⚠️ **Breaking API changes may happen until v0.1.0 is released.**
+
+**Marco** is a C++ library for building Wayland applications. It uses [Kay](https://github.com/CuarzoSoftware/Kay) for their UIs.
+
+Applications made with it include [Voyager](https://github.com/CuarzoSoftware/Voyager), [Shelf](https://github.com/CuarzoSoftware/Shelf), [Desk](https://github.com/CuarzoSoftware/Desk), [Firmament](https://github.com/CuarzoSoftware/Firmament), [Launchpad](https://github.com/CuarzoSoftware/Launchpad), [Gazette](https://github.com/CuarzoSoftware/Gazette), [Doorman](https://github.com/CuarzoSoftware/Doorman), [Settings](https://github.com/CuarzoSoftware/Settings), [Mail](https://github.com/CuarzoSoftware/Mail), [Calendar](https://github.com/CuarzoSoftware/Calendar), [Contacts](https://github.com/CuarzoSoftware/Contacts), [Reminders](https://github.com/CuarzoSoftware/Reminders), [Retina](https://github.com/CuarzoSoftware/Retina) and [Levels Pro](https://github.com/CuarzoSoftware/Levels-Pro).
+
+### Links
+
+- [📖 C++ API Documentation](https://cuarzosoftware.github.io/Cuarzo/)
+- [📦 Downloads](https://github.com/CuarzoSoftware/Cuarzo)
+- [⚙️ Environment Variables](https://cuarzosoftware.github.io/Cuarzo/environment_page.html)
+
+### Features
+
+* **Multiple Surface Types** – Windows, dialogs, popups, menus, tooltips, docks, lock screens and more (see the [table below](#supported-surface-types)).
+* **Background Blur** – Vibrant windows, menus and sidebars that blur what's behind them, in compositors that support it (Louvre's `lvr-background-blur` protocol).
+* **Window Decorations** – Server-side ones, or client-side with shadows, rounded corners and your own title bar.
+* **Clipboard** – Copy and paste text or any other MIME type.
+* **Drag & Drop** – Within the app and with others, with custom icons.
+* **Input** – Pointer, keyboard, touch, touchpad gestures and graphics tablets.
+* **Light and Dark Modes** – Follows the system's color scheme, live.
+* **Global Menus** – Integrated with the desktop's menu bar through [Heaven](https://github.com/CuarzoSoftware/Heaven).
+* **File Dialogs** – The desktop's own Open and Save dialogs, through the XDG desktop portal.
+* **Multiple Screens** – Plugged and unplugged at any time, each with its own scale.
+* **Shell Components** – List and control the windows of other apps, configure the screens and lock the session, to build docks, panels and other parts of a desktop.
 
 ### Supported Surface Types
 
