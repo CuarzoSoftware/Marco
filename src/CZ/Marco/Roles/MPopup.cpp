@@ -275,12 +275,13 @@ void MPopup::onUpdate() noexcept
 
 void MPopup::render() noexcept
 {
+    // Waiting for a frame: nothing to prepare yet, update() is called again when it's due
+    if (!ShouldUpdate(*this)) return;
+
     auto app { MApp::Get() };
     layout().setMinWidth(std::max(borderRadius().fTL, borderRadius().fBL) + std::max(borderRadius().fTR, borderRadius().fBR));
     layout().setMinHeight(std::max(borderRadius().fTL, borderRadius().fTR) + std::max(borderRadius().fBL, borderRadius().fBR));
     scene().root()->layout().calculate();
-
-    if (!ShouldUpdate(*this)) return;
 
     const SkISize newSize { CalculatedSize(*this) };
     const bool sizeChanged { MSurface::imp()->resizeBuffer(newSize) };

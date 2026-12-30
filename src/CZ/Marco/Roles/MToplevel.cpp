@@ -666,23 +666,14 @@ void MToplevel::Imp::windowButtonClicked(AKWindowButton::Type type) noexcept
     }
 }
 
-static void FindWindowButtonGroups(AKNode *node, std::vector<AKWindowButtonGroup*> &out) noexcept
-{
-    if (auto *group { dynamic_cast<AKWindowButtonGroup*>(node) })
-        out.push_back(group);
-
-    for (AKNode *child : node->children(true))
-        FindWindowButtonGroups(child, out);
-}
-
 void MToplevel::Imp::syncWindowButtons() noexcept
 {
     std::erase_if(windowButtonGroups, [](const auto &g){ return !g; });
 
-    std::vector<AKWindowButtonGroup*> groups;
+    const std::vector<AKWindowButtonGroup*> groups { obj.scene().windowButtonGroups() };
 
-    if (AKNode *root { obj.scene().root() })
-        FindWindowButtonGroups(root, groups);
+    if (groups.empty())
+        return;
 
     // Not needed while fullscreen or server-side decorated
     const bool shown { obj.decorationMode() == ClientSide && !obj.fullscreen() };
@@ -707,6 +698,9 @@ void MToplevel::Imp::syncWindowButtons() noexcept
 
 void MToplevel::render() noexcept
 {
+    // Waiting for a frame: nothing to prepare yet, update() is called again when it's due
+    if (!ShouldUpdate(*this)) return;
+
     // Before laying out: groups added or hidden since the last frame
     imp()->syncWindowButtons();
     scene().root()->layout().calculate();
@@ -730,9 +724,6 @@ void MToplevel::render() noexcept
 
     if (overflow)
         scene().root()->layout().calculate();
-
-    if (!ShouldUpdate(*this)) return;
-
 
     const SkISize newSize { CalculatedSize(*this) };
     bool sizeChanged { MSurface::imp()->resizeBuffer(newSize, states().has(CZWinResizing) ? 512 : 1) };

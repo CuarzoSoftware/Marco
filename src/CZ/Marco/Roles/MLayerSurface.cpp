@@ -218,9 +218,10 @@ void MLayerSurface::suggestedSizeChanged()
 
 void MLayerSurface::render() noexcept
 {
-    scene().root()->layout().calculate();
-
+    // Waiting for a frame: nothing to prepare yet, update() is called again when it's due
     if (!ShouldUpdate(*this)) return;
+
+    scene().root()->layout().calculate();
 
     bool anchorChanged { false };
 

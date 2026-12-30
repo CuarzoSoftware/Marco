@@ -79,9 +79,10 @@ void MSessionLockSurface::suggestedSizeChanged()
 
 void MSessionLockSurface::render() noexcept
 {
-    scene().root()->layout().calculate();
-
+    // Waiting for a frame: nothing to prepare yet, update() is called again when it's due
     if (!ShouldUpdate(*this)) return;
+
+    scene().root()->layout().calculate();
 
     // Exactly the configured size (dimensions_mismatch protocol error otherwise), whatever the layout
     const SkISize newSize { suggestedSize().isEmpty() ? CalculatedSize(*this) : suggestedSize() };

@@ -135,10 +135,11 @@ void MDND::onUpdate() noexcept
 
 void MDND::render() noexcept
 {
-    scene().root()->layout().calculate();
-
+    // Waiting for a frame: nothing to prepare yet, update() is called again when it's due
     if (!ShouldUpdate(*this))
         return;
+
+    scene().root()->layout().calculate();
 
     // The hotspot is set through relative offsets (the icon is moved so the pointer stays on it).
     if (m_hotspot != m_sentHotspot && wl_surface_get_version(wlSurface()) >= WL_SURFACE_OFFSET_SINCE_VERSION)

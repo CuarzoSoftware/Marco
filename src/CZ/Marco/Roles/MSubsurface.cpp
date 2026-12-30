@@ -314,10 +314,11 @@ void MSubsurface::onUpdate() noexcept
 
 void MSubsurface::render() noexcept
 {
+    // Waiting for a frame: nothing to prepare yet, update() is called again when it's due
+    if (!ShouldUpdate(*this)) return;
+
     auto app { MApp::Get() };
     scene().root()->layout().calculate();
-
-    if (!ShouldUpdate(*this)) return;
 
     parent()->update(true);
 
