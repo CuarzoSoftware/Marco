@@ -334,8 +334,12 @@ void MSubsurface::render() noexcept
     }
 
     SkRegion outDamage, outOpaque, outInvisible;
-    auto ssImage { MSurface::imp()->swapchain->acquire() };
-    PrepareTarget(*this, ssImage.value(), &outDamage, &outOpaque, &outInvisible, fullDamage);
+    auto ssImage { AcquireImage(*this) };
+
+    if (!ssImage)
+        return;
+
+    PrepareTarget(*this, *ssImage, &outDamage, &outOpaque, &outInvisible, fullDamage);
     scene().render(target());
     HandleBackgroundBlur(*this);
     AttachInputRegion(*this);

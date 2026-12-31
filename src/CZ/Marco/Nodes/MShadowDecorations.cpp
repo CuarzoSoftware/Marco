@@ -38,6 +38,26 @@ void MShadowDecorations::setOffset(const SkIPoint &offset) noexcept
     updateMargins();
 }
 
+void MShadowDecorations::setReservedMargins(const SkIRect &margins) noexcept
+{
+    if (m_reserved == margins)
+        return;
+
+    m_reserved = margins;
+    updateMargins();
+}
+
+SkIRect MShadowDecorations::shadowMargins() const noexcept
+{
+    // A positive offset shifts the shadow towards that edge, leaving less room on the opposite side
+    return {
+        std::max(0, m_radius - m_offset.x()),  // L
+        std::max(0, m_radius - m_offset.y()),  // T
+        std::max(0, m_radius + m_offset.x()),  // R
+        std::max(0, m_radius + m_offset.y())   // B
+    };
+}
+
 void MShadowDecorations::onBind() noexcept
 {
     MDecorations::onBind();
@@ -50,14 +70,22 @@ void MShadowDecorations::onBind() noexcept
 
 void MShadowDecorations::updateMargins() noexcept
 {
-    // Margins are derived purely from the radius and offset (no activation check). A positive
-    // offset shifts the shadow towards that edge, leaving less room on the opposite side.
-    setMargins(SkIRect {
-        m_radius - m_offset.x(),  // L
-        m_radius - m_offset.y(),  // T
-        m_radius + m_offset.x(),  // R
-        m_radius + m_offset.y()   // B
-    });
+    // Margins are derived purely from the radius, the offset and what's reserved (no activation check)
+    const SkIRect shadow { shadowMargins() };
+    const SkIRect m {
+        std::max(shadow.fLeft,   m_reserved.fLeft),
+        std::max(shadow.fTop,    m_reserved.fTop),
+        std::max(shadow.fRight,  m_reserved.fRight),
+        std::max(shadow.fBottom, m_reserved.fBottom)
+    };
+
+    setMargins(m);
+
+    // The shadow stays around the content
+    m_shadow.layout().setPosition(YGEdgeLeft,   m.fLeft   - shadow.fLeft);
+    m_shadow.layout().setPosition(YGEdgeTop,    m.fTop    - shadow.fTop);
+    m_shadow.layout().setPosition(YGEdgeRight,  m.fRight  - shadow.fRight);
+    m_shadow.layout().setPosition(YGEdgeBottom, m.fBottom - shadow.fBottom);
 
     // An offset-only change keeps the total margins (and thus the surface size) unchanged, so no
     // layout event would fire; rebuild the shadow image here so the new offset takes effect.
@@ -69,7 +97,7 @@ void MShadowDecorations::updateInvisibleRegion() noexcept
     if (!surface())
         return;
 
-    const SkIRect m { margins() };
+    const SkIRect m { shadowMargins() };
     const Int32 w { Int32(m_shadow.layout().calculatedWidth()) };
     const Int32 h { Int32(m_shadow.layout().calculatedHeight()) };
 
@@ -106,10 +134,7 @@ MShadowDecorations::ShadowNode::ShadowNode(MShadowDecorations *deco) noexcept :
 {
     setPassive();
     layout().setPositionType(YGPositionTypeAbsolute);
-    layout().setPosition(YGEdgeLeft, 0.f);
-    layout().setPosition(YGEdgeTop, 0.f);
-    layout().setWidthPercent(100);
-    layout().setHeightPercent(100);
+    layout().setPosition(YGEdgeAll, 0.f);
     invisibleRegion.setRect(AK_IRECT_INF);
 }
 
@@ -128,7 +153,7 @@ void MShadowDecorations::ShadowNode::onSceneBegin()
         return;
 
     auto app { MApp::Get() };
-    const SkIRect m { m_deco->margins() };
+    const SkIRect m { m_deco->shadowMargins() };
 
     const SkISize inner {
         Int32(layout().calculatedWidth()  - m.fLeft - m.fRight),
@@ -158,7 +183,7 @@ void MShadowDecorations::ShadowNode::renderEvent(const AKRenderEvent &e)
     if (!m_deco->surface() || !m_image || e.damage.isEmpty())
         return;
 
-    const SkIRect m { m_deco->margins() };
+    const SkIRect m { m_deco->shadowMargins() };
     const Int32 rad { m_deco->m_radius };
 
     const CZBorderRadius &br { m_deco->surface()->borderRadius() };
@@ -183,7 +208,7 @@ void MShadowDecorations::ShadowNode::renderEvent(const AKRenderEvent &e)
     SkIRect center { SkIRect::MakeLTRB(m.fLeft, m.fTop, w - m.fRight, h - m.fBottom) };
     center.inset(std::max({ maxL, maxR, maxT, maxB }) + 1, std::max({ maxL, maxR, maxT, maxB }) + 1);
     if (!center.isEmpty())
-        maskedDamage.op(center, SkRegion::Op::kDifference_Op);
+        maskedDamage.op(center.makeOffset(e.rect.topLeft()), SkRegion::Op::kDifference_Op);
 
     if (maskedDamage.isEmpty())
         return;
@@ -199,7 +224,7 @@ void MShadowDecorations::ShadowNode::renderEvent(const AKRenderEvent &e)
     {
         if (dst.isEmpty() || src.isEmpty())
             return;
-        info.dst = dst;
+        info.dst = dst.makeOffset(e.rect.topLeft());
         info.src = SkRect::Make(src);
         p->drawImage(info, &maskedDamage);
     };

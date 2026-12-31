@@ -99,8 +99,12 @@ void MInputPopup::render() noexcept
     }
 
     SkRegion outDamage, outOpaque, outInvisible;
-    auto ssImage { imp()->swapchain->acquire() };
-    PrepareTarget(*this, ssImage.value(), &outDamage, &outOpaque, &outInvisible, sizeChanged);
+    auto ssImage { AcquireImage(*this) };
+
+    if (!ssImage)
+        return;
+
+    PrepareTarget(*this, *ssImage, &outDamage, &outOpaque, &outInvisible, sizeChanged);
     scene().render(target());
     HandleBackgroundBlur(*this);
     AttachInputRegion(*this);

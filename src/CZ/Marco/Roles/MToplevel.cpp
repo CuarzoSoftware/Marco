@@ -79,6 +79,15 @@ MToplevel::MToplevel() noexcept : MSurface(Role::Toplevel)
     /* Default decorations: shadow + rounded corners. */
     auto shadow { std::make_unique<MShadowDecorations>() };
     imp()->shadow.reset(shadow.get());
+
+    // The largest shadow always fits: activating the window doesn't move its content within the
+    // surface, which would leave the pointer in another place until it moves
+    shadow->setReservedMargins(SkIRect {
+        MTheme::CSDShadowActiveRadius,
+        MTheme::CSDShadowActiveRadius - MTheme::CSDShadowActiveOffsetY,
+        MTheme::CSDShadowActiveRadius,
+        MTheme::CSDShadowActiveRadius + MTheme::CSDShadowActiveOffsetY });
+
     setDecorations(std::move(shadow));
     applyDecorationsState();
     updateShadowParams();
@@ -749,8 +758,12 @@ void MToplevel::render() noexcept
     }
 
     SkRegion outDamage, outOpaque, outInvisible;
-    auto ssImage { MSurface::imp()->swapchain->acquire() };
-    PrepareTarget(*this, ssImage.value(), &outDamage, &outOpaque, &outInvisible, fullDamage);
+    auto ssImage { AcquireImage(*this) };
+
+    if (!ssImage)
+        return;
+
+    PrepareTarget(*this, *ssImage, &outDamage, &outOpaque, &outInvisible, fullDamage);
 
     scene().render(target());
 

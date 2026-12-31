@@ -381,6 +381,7 @@ protected:
     static bool ShouldUpdate(MSurface &window) noexcept;
     static SkISize CalculatedSize(MSurface &window) noexcept;
     static void HandleBackgroundBlur(MSurface &window) noexcept;
+    static std::optional<RSwapchainImage> AcquireImage(MSurface &window) noexcept; // Tried again later if there's none
     static void PrepareTarget(MSurface &window, const RSwapchainImage &ssImage, SkRegion *outDamage, SkRegion *outOpaque, SkRegion *outInvisible, bool forceFullDamage) noexcept;
     static void AttachInputRegion(MSurface &window) noexcept;
     static void AttachOpaqueRegion(MSurface &window, SkRegion &outOpaque) noexcept;

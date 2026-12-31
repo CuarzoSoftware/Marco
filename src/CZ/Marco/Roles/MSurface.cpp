@@ -7,6 +7,7 @@
 #include <CZ/Marco/MLog.h>
 #include <CZ/Core/Utils/CZRegionUtils.h>
 #include <CZ/Core/CZSafeEventQueue.h>
+#include <CZ/Core/CZTimer.h>
 #include <CZ/Ream/RSurface.h>
 #include <CZ/Ream/WL/RWLSwapchain.h>
 #include <CZ/Ream/RImage.h>
@@ -499,6 +500,27 @@ void MSurface::HandleBackgroundBlur(MSurface &window) noexcept
             wl_region_destroy(empty);
         }
     }
+}
+
+std::optional<RSwapchainImage> MSurface::AcquireImage(MSurface &window) noexcept
+{
+    auto image { window.imp()->swapchain->acquire() };
+
+    // No free buffer (e.g. a Vulkan acquire timeout), or the connection was lost and the app is about to exit
+    if (!image)
+    {
+        window.target()->markDirty();
+
+        CZTimer::OneShot(16, [w = CZWeak<MSurface>(&window)](CZTimer*){
+            if (!w)
+                return;
+
+            w->imp()->flags.add(Imp::ForceUpdate);
+            w->update();
+        });
+    }
+
+    return image;
 }
 
 void MSurface::PrepareTarget(MSurface &window, const RSwapchainImage &ssImage, SkRegion *outDamage, SkRegion *outOpaque, SkRegion *outInvisible, bool forceFullDamage) noexcept

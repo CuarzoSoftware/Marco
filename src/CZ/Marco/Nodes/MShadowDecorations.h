@@ -34,6 +34,17 @@ public:
     /** @brief The shadow offset, (0, MTheme::CSDShadowActiveOffsetY) by default. */
     const SkIPoint &offset() const noexcept { return m_offset; }
 
+    /**
+     * @brief The least margins(), even if the shadow needs less. None by default.
+     *
+     * With those of the largest shadow the surface will have, switching to a smaller one moves
+     * neither the content nor the pointer within the surface, and keeps its size.
+     */
+    void setReservedMargins(const SkIRect &margins) noexcept;
+
+    /** @brief The space the shadow needs, without what's reserved (see setReservedMargins()). */
+    SkIRect shadowMargins() const noexcept;
+
 protected:
     /// @cond INTERNAL
     // Draws the theme drop shadow.
@@ -61,6 +72,7 @@ protected:
     // which is fully covered by the opaque content and therefore needs no shadow behind it.
     void updateInvisibleRegion() noexcept;
 
+    SkIRect m_reserved { 0, 0, 0, 0 };
     Int32 m_radius { MTheme::CSDShadowActiveRadius };
     SkIPoint m_offset { 0, MTheme::CSDShadowActiveOffsetY };
     ShadowNode m_shadow;
