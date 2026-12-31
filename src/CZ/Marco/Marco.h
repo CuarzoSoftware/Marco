@@ -19,6 +19,9 @@ namespace CZ
 
     class MMenu;
     class MPopover;
+    class MEmojiPopover;
+    class MInputMethod;
+    class MInputPopup;
     class MTooltip;
     class MHelpTag;
     class MDND;

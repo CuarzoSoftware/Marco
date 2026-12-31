@@ -13,6 +13,8 @@
 #include <CZ/Marco/Protocols/CursorShape/cursor-shape-v1-client.h>
 #include <CZ/Marco/Protocols/PointerGestures/MPointerGestures.h>
 #include <CZ/Marco/Protocols/Tablet/MTablet.h>
+#include <CZ/Marco/Protocols/TextInput/MTextInput.h>
+#include <CZ/Marco/Protocols/InputMethod/MInputMethodPrivate.h>
 #include <CZ/Marco/Protocols/Tablet/tablet-v2-client.h>
 #include <CZ/Marco/Protocols/XdgActivation/xdg-activation-v1-client.h>
 #include <CZ/Marco/Protocols/XdgForeign/xdg-foreign-unstable-v2-client.h>
@@ -85,6 +87,7 @@ void MWlRegistry::global(void *data, wl_registry *registry, UInt32 name, const c
         wl.seat.set(wl_registry_bind(registry, name, &wl_seat_interface, std::min(version, 9u)), name);
         wl_seat_add_listener(wl.seat, &MWlSeat::Listener, NULL);
         MTablet::MakeSeat();
+        MTextInput::SeatBound();
     }
     else if (!wl.xdgDecorationManager && strcmp(interface, zxdg_decoration_manager_v1_interface.name) == 0)
     {
@@ -146,6 +149,14 @@ void MWlRegistry::global(void *data, wl_registry *registry, UInt32 name, const c
     else if (MPointerGestures::Bind(registry, name, interface, version))
     {
         // Touchpad pinches and swipes
+    }
+    else if (MTextInput::Bind(registry, name, interface, version))
+    {
+        // Input methods
+    }
+    else if (MInputMethod::Imp::Bind(registry, name, interface))
+    {
+        // This app as an input method, see MInputMethod
     }
     else if (!wl.activation && strcmp(interface, xdg_activation_v1_interface.name) == 0)
     {

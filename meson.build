@@ -84,6 +84,8 @@ header_dirs = [
   ['./src/CZ/Marco/Protocols/XdgActivation', 'Protocols/XdgActivation'],
   ['./src/CZ/Marco/Protocols/XdgForeign', 'Protocols/XdgForeign'],
   ['./src/CZ/Marco/Protocols/PointerGestures', 'Protocols/PointerGestures'],
+  ['./src/CZ/Marco/Protocols/TextInput', 'Protocols/TextInput'],
+  ['./src/CZ/Marco/Protocols/InputMethod', 'Protocols/InputMethod'],
 ]
 
 foreach header_dir : header_dirs

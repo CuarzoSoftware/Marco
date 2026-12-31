@@ -29,6 +29,8 @@
 #include <CZ/AK/AKApp.h>
 #include <CZ/AK/AKScene.h>
 #include <CZ/AK/Nodes/AKCoreTextEditor.h>
+#include <CZ/Marco/Roles/MEmojiPopover.h>
+#include <CZ/Marco/Protocols/TextInput/MTextInput.h>
 #include <CZ/Marco/Roles/MMenu.h>
 #include <CZ/Marco/Roles/MToplevel.h>
 #include <CZ/Core/CZTimer.h>
@@ -174,6 +176,7 @@ std::shared_ptr<MApp> MApp::Make(const MOptions &options) noexcept
     }
 
     AKCoreTextEditor::ContextMenuHandler = ShowTextMenu;
+    AKCoreTextEditor::EmojiPickerHandler = [](AKCoreTextEditor &editor){ MEmojiPopover::Shared().show(editor); };
     OwnAppId(app->appId());
     app->onAppIdChanged.subscribe(app.get(), []{
         if (auto app { MApp::Get() })
@@ -737,6 +740,7 @@ void MApp::updateSurfaces()
         updateSurface(surf);
     }
 
+    MTextInput::Sync(); // The caret is where it's drawn now
     wl_display_flush(wl.display);
 }
 

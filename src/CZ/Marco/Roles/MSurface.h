@@ -100,7 +100,8 @@ public:
         Popup,              ///< MPopup (`xdg_popup`), also MMenu and MTooltip.
         LayerSurface,       ///< MLayerSurface (`zwlr_layer_surface_v1`).
         DNDIcon,            ///< MDND, the drag & drop icon.
-        SessionLockSurface  ///< MSessionLockSurface (`ext_session_lock_surface_v1`).
+        SessionLockSurface, ///< MSessionLockSurface (`ext_session_lock_surface_v1`).
+        InputPopup          ///< MInputPopup (`zwp_input_popup_surface_v2`).
     };
 
     /**

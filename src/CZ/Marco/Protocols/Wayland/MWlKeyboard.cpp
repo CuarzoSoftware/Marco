@@ -3,6 +3,7 @@
 #include <CZ/Core/Events/CZKeyboardEnterEvent.h>
 #include <CZ/Core/Events/CZKeyboardKeyEvent.h>
 #include <CZ/Marco/Roles/MLayerSurface.h>
+#include <CZ/Marco/Roles/MEmojiPopover.h>
 #include <CZ/Marco/Roles/MMenu.h>
 #include <CZ/Marco/Roles/MToplevel.h>
 #include <CZ/Marco/Protocols/Wayland/MWlKeyboard.h>
@@ -89,6 +90,19 @@ static bool TakenByMenu(const CZKeyboardKeyEvent &e) noexcept
 
     menu->typed(e);
     return true;
+}
+
+/// The window keeps the keyboard while the emojis are shown over it: what's typed is for them.
+static bool TakenByEmojis(const CZKeyboardKeyEvent &e) noexcept
+{
+    return !IsModifier(e.code) && MEmojiPopover::TakeKey(e);
+}
+
+bool MWlKeyboard::KeysTaken() noexcept
+{
+    auto scene { AKApp::Get()->keyboard().focus() };
+    MSurface *focus { scene ? scene->window() : nullptr };
+    return OpenMenu(focus) || MEmojiPopover::TakesKeys();
 }
 
 void MWlKeyboard::keymap(void *data, wl_keyboard *keyboard, UInt32 format, Int32 fd, UInt32 size)
@@ -202,7 +216,7 @@ void MWlKeyboard::key(void *data, wl_keyboard *keyboard, UInt32 serial, UInt32 t
         return;
     }
 
-    if (!TakenByMenu(e))
+    if (!TakenByMenu(e) && !TakenByEmojis(e))
         CZCore::Get()->sendEvent(e, *AKApp::Get());
 
     if (e.isPressed)

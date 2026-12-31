@@ -15,6 +15,9 @@ struct MWlKeyboard
     static void modifiers(void *data, wl_keyboard *keyboard, UInt32 serial, UInt32 depressed, UInt32 latched, UInt32 locked, UInt32 group);
     static void repeat_info(void *data, wl_keyboard *keyboard, Int32 rate, Int32 delay);
 
+    /// Whether the keys typed now are for a menu or for the emojis, instead of the node with the focus
+    static bool KeysTaken() noexcept;
+
     static constexpr wl_keyboard_listener Listener
     {
         .keymap = keymap,
