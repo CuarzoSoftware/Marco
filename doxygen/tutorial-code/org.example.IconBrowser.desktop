@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Icon Browser
+Comment=Shows the icons of the installed themes
+Exec=icon-browser
+Icon=preferences-desktop-theme
+Categories=Utility;

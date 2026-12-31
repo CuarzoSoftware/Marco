@@ -15,6 +15,7 @@
  *
  * @code
  * MToplevel window;
+ * window.setColor(CZAdaptiveColor(0)); // Transparent: the sidebar shows the background blur
  * window.layout().setFlexDirection(YGFlexDirectionRow);
  * MSidebar sidebar { &window };
  * AKSolidColor content { AKTheme::WindowBackground, &window };
