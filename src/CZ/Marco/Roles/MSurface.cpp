@@ -484,7 +484,7 @@ void MSurface::HandleBackgroundBlur(MSurface &window) noexcept
                     lvr_svg_path_destroy(svgPath); // The mask has copy semantics
                 }
             }
-            else
+            else if (app->maskingCapabilities().has(MApp::RoundRectCap)) // Unsupported masks are a protocol error
             {
                 imp.sentBlurMaskSVG.clear();
                 lvr_background_blur_set_round_rect_mask(imp.backgroundBlur,
