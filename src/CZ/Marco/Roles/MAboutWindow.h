@@ -57,6 +57,15 @@ public:
         std::vector<Detail> details {};
         std::string copyright {};
         std::string icon {}; ///< Icon name, if the one of the app's desktop entry (MApp::appId()) isn't found
+
+        /**
+         * @brief The one of an app of the Cuarzo desktop: its details (developer, contact, source
+         *        code, bugs, license) and copyright are set, the rest isn't.
+         *
+         * @param repository The app's one at github.com/CuarzoSoftware ("Mail"). Empty: without the lines
+         *                   which need it, nor the contact.
+         */
+        static Info Cuarzo(const std::string &repository) noexcept;
     };
 
     static constexpr SkScalar Width    { 360.f };

@@ -1,7 +1,7 @@
 #ifndef MXDGOUTPUT_H
 #define MXDGOUTPUT_H
 
-#include <CZ/Marco/Protocols/XdgOutput/xdg-output-unstable-v1-client.h>
+#include <CZ/Marco/Protocols/xdg-output-unstable-v1-client.h>
 #include <CZ/Marco/Marco.h>
 
 namespace CZ

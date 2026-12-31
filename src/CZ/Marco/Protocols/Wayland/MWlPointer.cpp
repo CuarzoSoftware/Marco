@@ -2,7 +2,7 @@
 #include <CZ/Marco/Private/MPointerInput.h>
 #include <CZ/Marco/Protocols/Tablet/MTablet.h>
 #include <CZ/Marco/Protocols/Wayland/MWlPointer.h>
-#include <CZ/Marco/Protocols/CursorShape/cursor-shape-v1-client.h>
+#include <CZ/Marco/Protocols/cursor-shape-v1-client.h>
 #include <CZ/Marco/Roles/MSurface.h>
 #include <CZ/Marco/MApp.h>
 #include <CZ/AK/AKApp.h>

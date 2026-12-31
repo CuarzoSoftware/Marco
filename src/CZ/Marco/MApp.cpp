@@ -1,7 +1,7 @@
-#include <CZ/Marco/Protocols/SessionLock/ext-session-lock-v1-client.h>
+#include <CZ/Marco/Protocols/ext-session-lock-v1-client.h>
 #include <CZ/Marco/Protocols/Wayland/MWlDataDevice.h>
-#include <CZ/Marco/Protocols/XdgActivation/xdg-activation-v1-client.h>
-#include <CZ/Marco/Protocols/CursorShape/cursor-shape-v1-client.h>
+#include <CZ/Marco/Protocols/xdg-activation-v1-client.h>
+#include <CZ/Marco/Protocols/cursor-shape-v1-client.h>
 #include <CZ/Marco/Protocols/Wayland/MWlPointer.h>
 #include <CZ/Marco/MApp.h>
 #include <CZ/Marco/Protocols/Tablet/MTablet.h>

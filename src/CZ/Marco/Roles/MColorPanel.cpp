@@ -8,6 +8,8 @@
 #include <CZ/AK/Nodes/AKRoundSolidColor.h>
 #include <CZ/Core/Events/CZPointerButtonEvent.h>
 #include <CZ/Core/Events/CZPointerMoveEvent.h>
+#include <CZ/Core/Utils/CZConfigFile.h>
+#include <CZ/Core/Utils/CZFileUtils.h>
 #include <CZ/skia/core/SkCanvas.h>
 #include <CZ/skia/core/SkRRect.h>
 #include <CZ/skia/effects/SkGradientShader.h>
@@ -744,10 +746,7 @@ void MColorPanel::updateControls() noexcept
 
 static std::filesystem::path SavedPath() noexcept
 {
-    const char *config { getenv("XDG_CONFIG_HOME") };
-    const char *home { getenv("HOME") };
-    const std::filesystem::path dir { config && *config ? std::filesystem::path(config) : std::filesystem::path(home ? home : "/tmp") / ".config" };
-    return dir / "cuarzo" / "colors";
+    return CZConfigFile::Path("cuarzo", "colors");
 }
 
 void MColorPanel::loadSaved() noexcept
@@ -769,10 +768,7 @@ void MColorPanel::loadSaved() noexcept
 
 void MColorPanel::storeSaved() noexcept
 {
-    const std::filesystem::path path { SavedPath() };
-    std::error_code ec;
-    std::filesystem::create_directories(path.parent_path(), ec);
-    std::ofstream file { path, std::ios::trunc };
+    std::string text;
 
     for (const auto &saved : m_saved)
     {
@@ -780,9 +776,11 @@ void MColorPanel::storeSaved() noexcept
         {
             char hex[10];
             snprintf(hex, sizeof(hex), "%08X", saved->color->toSkColor());
-            file << hex;
+            text += hex;
         }
 
-        file << '\n';
+        text += '\n';
     }
+
+    CZFileUtils::Write(SavedPath(), text);
 }

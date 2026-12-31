@@ -16,8 +16,11 @@
 #include <CZ/Core/CZKeymap.h>
 #include <CZ/Core/CZCore.h>
 #include <CZ/Core/CZWeak.h>
+#include <CZ/Core/Utils/CZStringUtils.h>
 #include <xkbcommon/xkbcommon.h>
 #include <linux/input-event-codes.h>
+#include <algorithm>
+#include <cstdlib>
 
 using namespace CZ;
 using namespace CZ::HNClientAPI;
@@ -506,5 +509,40 @@ void MCommands::fill(MMenu &menu, const std::vector<std::string> &items, bool hi
 
         if (c->checked)
             action.setChecked(c->checked());
+    }
+}
+
+MCommands::Script::Script(const char *variable, std::function<void(const std::string &)> run, UInt32 startMs, UInt32 gapMs) noexcept :
+    m_run(std::move(run)),
+    m_gapMs(gapMs)
+{
+    if (const char *list { getenv(variable) })
+        m_ids = CZStringUtils::Split(list, ',', true);
+
+    m_timer.setCallback([this](CZTimer *){ next(); });
+
+    if (!m_ids.empty())
+        m_timer.start(startMs);
+}
+
+void MCommands::Script::next() noexcept
+{
+    while (m_next < m_ids.size())
+    {
+        const std::string &id { m_ids[m_next++] };
+        UInt32 delay { m_gapMs };
+
+        if (id.starts_with("wait:"))
+            delay = std::max(1, std::atoi(id.c_str() + 5));
+        else
+            m_run(id);
+
+        if (delay > 0)
+        {
+            if (m_next < m_ids.size())
+                m_timer.start(delay);
+
+            return;
+        }
     }
 }

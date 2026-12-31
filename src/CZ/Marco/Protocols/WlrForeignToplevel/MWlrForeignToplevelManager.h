@@ -1,7 +1,7 @@
 #ifndef MWLRFOREIGNTOPLEVELMANAGER_H
 #define MWLRFOREIGNTOPLEVELMANAGER_H
 
-#include <CZ/Marco/Protocols/WlrForeignToplevel/wlr-foreign-toplevel-management-unstable-v1-client.h>
+#include <CZ/Marco/Protocols/wlr-foreign-toplevel-management-unstable-v1-client.h>
 #include <CZ/Marco/Marco.h>
 
 namespace CZ

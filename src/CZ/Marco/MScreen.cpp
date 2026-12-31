@@ -1,5 +1,5 @@
 #include <CZ/Marco/MScreen.h>
-#include <CZ/Marco/Protocols/XdgOutput/xdg-output-unstable-v1-client.h>
+#include <CZ/Marco/Protocols/xdg-output-unstable-v1-client.h>
 #include <algorithm>
 
 using namespace CZ;

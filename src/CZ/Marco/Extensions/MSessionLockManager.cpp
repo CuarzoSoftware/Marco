@@ -1,6 +1,6 @@
 #include <CZ/Marco/Extensions/MSessionLockManager.h>
 #include <CZ/Marco/Private/MSessionLockSurfacePrivate.h>
-#include <CZ/Marco/Protocols/SessionLock/ext-session-lock-v1-client.h>
+#include <CZ/Marco/Protocols/ext-session-lock-v1-client.h>
 #include <CZ/Marco/MApp.h>
 #include <CZ/Marco/MLog.h>
 

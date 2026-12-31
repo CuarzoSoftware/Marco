@@ -2,7 +2,7 @@
 #define CZ_MINPUTMETHODPRIVATE_H
 
 #include <CZ/Marco/Extensions/MInputMethod.h>
-#include <CZ/Marco/Protocols/InputMethod/input-method-unstable-v2-client.h>
+#include <CZ/Marco/Protocols/input-method-unstable-v2-client.h>
 #include <CZ/Core/Events/CZKeyboardKeyEvent.h>
 #include <CZ/Core/CZTimer.h>
 #include <unordered_set>

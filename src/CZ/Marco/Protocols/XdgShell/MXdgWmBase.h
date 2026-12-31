@@ -1,7 +1,7 @@
 #ifndef MXDGWMBASE_H
 #define MXDGWMBASE_H
 
-#include <CZ/Marco/Protocols/XdgShell/xdg-shell-client.h>
+#include <CZ/Marco/Protocols/xdg-shell-client.h>
 #include <CZ/Marco/Marco.h>
 
 namespace CZ

@@ -2,10 +2,10 @@
 #include <CZ/Marco/Extensions/MForeignToplevel.h>
 #include <CZ/Marco/Roles/MSurface.h>
 #include <CZ/Marco/MApp.h>
-#include <CZ/Marco/Protocols/ImageCapture/ext-foreign-toplevel-list-v1-client.h>
+#include <CZ/Marco/Protocols/ext-foreign-toplevel-list-v1-client.h>
 #include <unordered_map>
-#include <CZ/Marco/Protocols/ImageCapture/ext-image-capture-source-v1-client.h>
-#include <CZ/Marco/Protocols/ImageCapture/ext-image-copy-capture-v1-client.h>
+#include <CZ/Marco/Protocols/ext-image-capture-source-v1-client.h>
+#include <CZ/Marco/Protocols/ext-image-copy-capture-v1-client.h>
 #include <CZ/Core/CZTimer.h>
 #include <CZ/Ream/RCore.h>
 #include <CZ/Ream/RDevice.h>

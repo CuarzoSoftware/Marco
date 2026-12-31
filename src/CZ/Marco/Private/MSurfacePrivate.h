@@ -1,8 +1,8 @@
 #ifndef MSURFACEPRIVATE_H
 #define MSURFACEPRIVATE_H
 
-#include <CZ/Marco/Protocols/LvrBackgroundBlur/lvr-background-blur-client.h>
-#include <CZ/Marco/Protocols/LvrInvisibleRegion/lvr-invisible-region-client.h>
+#include <CZ/Marco/Protocols/lvr-background-blur-client.h>
+#include <CZ/Marco/Protocols/lvr-invisible-region-client.h>
 #include <CZ/Marco/Roles/MSurface.h>
 #include <CZ/Marco/Nodes/MRootSurfaceNode.h>
 #include <CZ/Marco/Nodes/MDecorations.h>

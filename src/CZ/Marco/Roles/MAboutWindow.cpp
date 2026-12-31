@@ -55,6 +55,28 @@ private:
     bool m_pressed { false };
 };
 
+MAboutWindow::Info MAboutWindow::Info::Cuarzo(const std::string &repository) noexcept
+{
+    static const std::string GitHub { "github.com/CuarzoSoftware/" };
+    const std::string url { "https://" + GitHub + repository };
+    Info info;
+    info.details = { { "Developer", "Eduardo Hopperdietzel" } };
+
+    if (repository.empty())
+        info.details.push_back({ "License", "GNU LGPL 2.1" });
+    else
+    {
+        info.details.push_back({ "Contact", "ehopperdietzel@gmail.com", "mailto:ehopperdietzel@gmail.com" });
+        info.details.push_back({ "Source Code", GitHub + repository, url });
+        info.details.push_back({ "Report a Bug", "Issues on GitHub", url + "/issues" });
+        info.details.push_back({ "License", "GNU LGPL 2.1", url + "/blob/main/LICENSE" });
+    }
+
+    info.details.push_back({ "Part of", "Cuarzo Desktop", "https://" + GitHub + "Cuarzo" });
+    info.copyright = "Copyright © 2026 Eduardo Hopperdietzel";
+    return info;
+}
+
 MAboutWindow::MAboutWindow(const Info &info) noexcept : MToplevel()
 {
     setTitle("About " + info.name);

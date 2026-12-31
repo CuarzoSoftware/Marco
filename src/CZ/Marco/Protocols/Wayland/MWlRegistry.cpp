@@ -1,33 +1,33 @@
 #include <CZ/Marco/Protocols/Wayland/MWlRegistry.h>
 #include <CZ/Marco/Protocols/Wayland/MWlOutput.h>
 #include <CZ/Marco/Protocols/Wayland/MWlSeat.h>
-#include <CZ/Marco/Protocols/Viewporter/viewporter-client.h>
+#include <CZ/Marco/Protocols/viewporter-client.h>
 #include <CZ/Marco/Protocols/XdgShell/MXdgWmBase.h>
-#include <CZ/Marco/Protocols/LvrPrivateHandle/lvr-private-handle-client.h>
+#include <CZ/Marco/Protocols/lvr-private-handle-client.h>
 #include <CZ/Marco/Protocols/LvrPrivateHandle/MLvrPrivateHandleManager.h>
-#include <CZ/Marco/Protocols/XdgDecoration/xdg-decoration-unstable-v1-client.h>
+#include <CZ/Marco/Protocols/xdg-decoration-unstable-v1-client.h>
 #include <CZ/Marco/Protocols/LvrBackgroundBlur/MLvrBackgroundManager.h>
-#include <CZ/Marco/Protocols/LvrInvisibleRegion/lvr-invisible-region-client.h>
-#include <CZ/Marco/Protocols/LvrSvgPath/lvr-svg-path-client.h>
-#include <CZ/Marco/Protocols/WlrLayerShell/wlr-layer-shell-unstable-v1-client.h>
-#include <CZ/Marco/Protocols/CursorShape/cursor-shape-v1-client.h>
+#include <CZ/Marco/Protocols/lvr-invisible-region-client.h>
+#include <CZ/Marco/Protocols/lvr-svg-path-client.h>
+#include <CZ/Marco/Protocols/wlr-layer-shell-unstable-v1-client.h>
+#include <CZ/Marco/Protocols/cursor-shape-v1-client.h>
 #include <CZ/Marco/Protocols/PointerGestures/MPointerGestures.h>
 #include <CZ/Marco/Protocols/Tablet/MTablet.h>
 #include <CZ/Marco/Protocols/TextInput/MTextInput.h>
 #include <CZ/Marco/Protocols/InputMethod/MInputMethodPrivate.h>
-#include <CZ/Marco/Protocols/Tablet/tablet-v2-client.h>
-#include <CZ/Marco/Protocols/XdgActivation/xdg-activation-v1-client.h>
-#include <CZ/Marco/Protocols/XdgForeign/xdg-foreign-unstable-v2-client.h>
-#include <CZ/Marco/Protocols/ImageCapture/ext-image-capture-source-v1-client.h>
-#include <CZ/Marco/Protocols/ImageCapture/ext-foreign-toplevel-list-v1-client.h>
+#include <CZ/Marco/Protocols/tablet-v2-client.h>
+#include <CZ/Marco/Protocols/xdg-activation-v1-client.h>
+#include <CZ/Marco/Protocols/xdg-foreign-unstable-v2-client.h>
+#include <CZ/Marco/Protocols/ext-image-capture-source-v1-client.h>
+#include <CZ/Marco/Protocols/ext-foreign-toplevel-list-v1-client.h>
 #include <CZ/Marco/Extensions/MForeignToplevel.h>
 #include <algorithm>
-#include <CZ/Marco/Protocols/ImageCapture/ext-image-copy-capture-v1-client.h>
+#include <CZ/Marco/Protocols/ext-image-copy-capture-v1-client.h>
 #include <CZ/Marco/Protocols/WlrForeignToplevel/MWlrForeignToplevelManager.h>
 #include <CZ/Marco/Protocols/WlrOutputManagement/MWlrOutputManager.h>
 #include <CZ/Marco/MApp.h>
 #include <CZ/Marco/Protocols/XdgOutput/MXdgOutput.h>
-#include <CZ/Marco/Protocols/SessionLock/ext-session-lock-v1-client.h>
+#include <CZ/Marco/Protocols/ext-session-lock-v1-client.h>
 
 using namespace CZ;
 

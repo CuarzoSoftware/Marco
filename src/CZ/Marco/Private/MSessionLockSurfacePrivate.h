@@ -3,7 +3,7 @@
 
 #include <CZ/Marco/Roles/MSessionLockSurface.h>
 #include <CZ/Marco/Extensions/MSessionLockManager.h>
-#include <CZ/Marco/Protocols/SessionLock/ext-session-lock-v1-client.h>
+#include <CZ/Marco/Protocols/ext-session-lock-v1-client.h>
 #include <CZ/Marco/MScreen.h>
 #include <CZ/Core/CZWeak.h>
 

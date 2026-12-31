@@ -14,7 +14,7 @@
 #include <CZ/AK/Events/AKVibrancyEvent.h>
 #include <CZ/AK/AKTheme.h>
 
-#include <CZ/Marco/Protocols/LvrSvgPath/lvr-svg-path-client.h>
+#include <CZ/Marco/Protocols/lvr-svg-path-client.h>
 #include <CZ/skia/utils/SkParsePath.h>
 
 using namespace CZ;

@@ -1,5 +1,5 @@
 #include <CZ/Marco/Private/MCursor.h>
-#include <CZ/Marco/Protocols/CursorShape/cursor-shape-v1-client.h>
+#include <CZ/Marco/Protocols/cursor-shape-v1-client.h>
 #include <CZ/Marco/MApp.h>
 #include <CZ/AK/AKApp.h>
 #include <CZ/AK/AKScene.h>

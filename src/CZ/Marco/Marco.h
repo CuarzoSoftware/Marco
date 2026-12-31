@@ -38,6 +38,7 @@ namespace CZ
     class MDialog;
     class MAboutWindow;
     class MCommands;
+    class MDragBadge;
     class MPanelWindow;
     class MColorPanel;
     class MColorWell;

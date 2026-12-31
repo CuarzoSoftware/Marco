@@ -12,9 +12,9 @@
 #include <functional>
 #include <memory>
 #include <vector>
-#include <CZ/Marco/Protocols/XdgShell/xdg-shell-client.h>
-#include <CZ/Marco/Protocols/XdgDecoration/xdg-decoration-unstable-v1-client.h>
-#include <CZ/Marco/Protocols/XdgForeign/xdg-foreign-unstable-v2-client.h>
+#include <CZ/Marco/Protocols/xdg-shell-client.h>
+#include <CZ/Marco/Protocols/xdg-decoration-unstable-v1-client.h>
+#include <CZ/Marco/Protocols/xdg-foreign-unstable-v2-client.h>
 
 class CZ::MToplevel::Imp
 {

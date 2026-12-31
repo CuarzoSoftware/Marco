@@ -1,7 +1,7 @@
 #ifndef MLVRPRIVATEHANDLEMANAGER_H
 #define MLVRPRIVATEHANDLEMANAGER_H
 
-#include <CZ/Marco/Protocols/LvrPrivateHandle/lvr-private-handle-client.h>
+#include <CZ/Marco/Protocols/lvr-private-handle-client.h>
 #include <CZ/Marco/Marco.h>
 
 namespace CZ

@@ -2,12 +2,12 @@
 #include <CZ/Marco/MApp.h>
 #include <CZ/Marco/MLog.h>
 #include <CZ/Marco/Roles/MToplevel.h>
-#include <CZ/Marco/Protocols/XdgForeign/xdg-foreign-unstable-v2-client.h>
+#include <CZ/Marco/Protocols/xdg-foreign-unstable-v2-client.h>
 #include <CZ/Core/CZBus.h>
 #include <CZ/Core/CZTime.h>
+#include <CZ/XDG/XDGUri.h>
 #include <systemd/sd-bus.h>
 #include <wayland-client.h>
-#include <cctype>
 #include <cstring>
 
 using namespace CZ;
@@ -54,51 +54,12 @@ static zxdg_exporter_v2 *Exporter() noexcept
 
 std::string MFileChooser::PathToUri(const std::filesystem::path &path) noexcept
 {
-    static constexpr char hex[] { "0123456789ABCDEF" };
-    std::string uri { "file://" };
-
-    for (const unsigned char c : path.string())
-    {
-        if ((c < 128 && std::isalnum(c)) || strchr("/-._~", c))
-            uri += char(c);
-        else
-        {
-            uri += '%';
-            uri += hex[c >> 4];
-            uri += hex[c & 15];
-        }
-    }
-
-    return uri;
+    return XDGUri::FromPath(path);
 }
 
 std::string MFileChooser::UriToPath(std::string_view uri) noexcept
 {
-    if (!uri.starts_with("file://"))
-        return {};
-
-    uri.remove_prefix(7);
-
-    // file://host/path: only local ones
-    if (const auto slash { uri.find('/') }; slash == std::string_view::npos)
-        return {};
-    else
-        uri.remove_prefix(slash);
-
-    std::string path;
-
-    for (size_t i = 0; i < uri.size(); i++)
-    {
-        if (uri[i] == '%' && i + 2 < uri.size() && std::isxdigit(static_cast<unsigned char>(uri[i + 1])) && std::isxdigit(static_cast<unsigned char>(uri[i + 2])))
-        {
-            path += char(std::stoi(std::string(uri.substr(i + 1, 2)), nullptr, 16));
-            i += 2;
-        }
-        else
-            path += uri[i];
-    }
-
-    return path;
+    return XDGUri::ToPath(uri).string();
 }
 
 MFileChooser::MFileChooser() noexcept

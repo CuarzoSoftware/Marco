@@ -1,5 +1,5 @@
 #include <CZ/Marco/Protocols/PointerGestures/MPointerGestures.h>
-#include <CZ/Marco/Protocols/PointerGestures/pointer-gestures-unstable-v1-client.h>
+#include <CZ/Marco/Protocols/pointer-gestures-unstable-v1-client.h>
 #include <CZ/Marco/MApp.h>
 #include <CZ/AK/AKApp.h>
 #include <CZ/Core/CZCore.h>

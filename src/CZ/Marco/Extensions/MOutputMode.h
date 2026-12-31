@@ -1,7 +1,7 @@
 #ifndef MOUTPUTMODE_H
 #define MOUTPUTMODE_H
 
-#include <CZ/Marco/Protocols/WlrOutputManagement/wlr-output-management-unstable-v1-client.h>
+#include <CZ/Marco/Protocols/wlr-output-management-unstable-v1-client.h>
 #include <CZ/Marco/Marco.h>
 #include <CZ/Marco/MProxy.h>
 #include <CZ/AK/AKObject.h>

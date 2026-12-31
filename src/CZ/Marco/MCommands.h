@@ -5,6 +5,7 @@
 #include <CZ/Heaven/HNShortcut.h>
 #include <CZ/Core/CZObject.h>
 #include <CZ/Core/CZSignal.h>
+#include <CZ/Core/CZTimer.h>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -81,6 +82,33 @@ public:
         bool enabled { true };
         std::optional<bool> checked {}; ///< Set: with a check mark (or room for it)
         std::string icon {};            ///< Its icon's name, shown by the menu bar (not by fill())
+    };
+
+    /**
+     * @brief Runs the commands listed in an environment variable ("new-card,wait:500,save"), one
+     *        after the other: for scripts and tests.
+     *
+     * Create it before MApp::run(). It does nothing if the variable isn't set. "wait:500" waits that
+     * many milliseconds more.
+     */
+    class Script
+    {
+    public:
+        /**
+         * @param variable The environment variable ("MAIL_COMMANDS")
+         * @param run      Runs a command, given its id
+         * @param startMs  The time until the first one, for the window to be shown
+         * @param gapMs    The time between them
+         */
+        Script(const char *variable, std::function<void(const std::string &id)> run, UInt32 startMs = 1500, UInt32 gapMs = 1000) noexcept;
+
+    private:
+        void next() noexcept;
+        std::function<void(const std::string &)> m_run;
+        std::vector<std::string> m_ids;
+        size_t m_next { 0 };
+        UInt32 m_gapMs;
+        CZTimer m_timer;
     };
 
     /**

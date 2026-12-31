@@ -37,6 +37,7 @@ cz_core_dep         = dependency('cz-core', fallback:['cz-core', 'cz_core_dep'])
 cz_skia_dep         = dependency('cz-skia', fallback:['cz-skia', 'cz_skia_dep'], include_type: 'system')
 cz_ream_dep         = dependency('cz-ream', fallback:['cz-ream', 'cz_ream_dep'])
 cz_kay_dep          = dependency('cz-kay', fallback:['cz-kay', 'cz_kay_dep'])
+cz_xdgkit_dep       = dependency('cz-xdgkit', fallback:['cz-xdgkit', 'cz_xdgkit_dep']) # File URIs
 wayland_client_dep  = dependency('wayland-client')
 wayland_cursor_dep  = dependency('wayland-cursor')
 xkbcommon_dep       = dependency('xkbcommon')
@@ -48,6 +49,7 @@ deps = [
   cz_skia_dep,
   cz_ream_dep,
   cz_kay_dep,
+  cz_xdgkit_dep,
 
   wayland_client_dep,
   wayland_cursor_dep,
@@ -65,24 +67,14 @@ header_dirs = [
   ['./src/CZ/Marco/Roles', 'Roles'],
   ['./src/CZ/Marco/Nodes', 'Nodes'],
   ['./src/CZ/Marco/Extensions', 'Extensions'],
-  ['./src/CZ/Marco/Protocols/Viewporter', 'Protocols/Viewporter'],
   ['./src/CZ/Marco/Protocols/LvrBackgroundBlur', 'Protocols/LvrBackgroundBlur'],
-  ['./src/CZ/Marco/Protocols/LvrInvisibleRegion', 'Protocols/LvrInvisibleRegion'],
-  ['./src/CZ/Marco/Protocols/LvrSvgPath', 'Protocols/LvrSvgPath'],
   ['./src/CZ/Marco/Protocols/Wayland', 'Protocols/Wayland'],
-  ['./src/CZ/Marco/Protocols/WlrLayerShell', 'Protocols/WlrLayerShell'],
   ['./src/CZ/Marco/Protocols/XdgShell', 'Protocols/XdgShell'],
-  ['./src/CZ/Marco/Protocols/XdgDecoration', 'Protocols/XdgDecoration'],
-  ['./src/CZ/Marco/Protocols/CursorShape', 'Protocols/CursorShape'],
   ['./src/CZ/Marco/Protocols/Tablet', 'Protocols/Tablet'],
   ['./src/CZ/Marco/Protocols/WlrForeignToplevel', 'Protocols/WlrForeignToplevel'],
   ['./src/CZ/Marco/Protocols/LvrPrivateHandle', 'Protocols/LvrPrivateHandle'],
-  ['./src/CZ/Marco/Protocols/ImageCapture', 'Protocols/ImageCapture'],
-  ['./src/CZ/Marco/Protocols/SessionLock', 'Protocols/SessionLock'],
   ['./src/CZ/Marco/Protocols/WlrOutputManagement', 'Protocols/WlrOutputManagement'],
   ['./src/CZ/Marco/Protocols/XdgOutput', 'Protocols/XdgOutput'],
-  ['./src/CZ/Marco/Protocols/XdgActivation', 'Protocols/XdgActivation'],
-  ['./src/CZ/Marco/Protocols/XdgForeign', 'Protocols/XdgForeign'],
   ['./src/CZ/Marco/Protocols/PointerGestures', 'Protocols/PointerGestures'],
   ['./src/CZ/Marco/Protocols/TextInput', 'Protocols/TextInput'],
   ['./src/CZ/Marco/Protocols/InputMethod', 'Protocols/InputMethod'],
@@ -93,11 +85,14 @@ foreach header_dir : header_dirs
     install_headers(header_files, install_dir : join_paths(HEADERS_INSTALL_PATH, header_dir[1]))
 endforeach
 
+# The generated code of the protocols: protocol_headers and protocol_sources
+subdir('src/CZ/Marco/Protocols')
+
 # -------------- LIBRARY --------------
 
 cz_marco = library(
     'cz-marco',
-    sources : run_command('find', 'src/CZ', '-type', 'f', '-name', '*[.cpp,.c,.h]', check : false).stdout().strip().split('\n'),
+    sources : run_command('find', 'src/CZ', '-type', 'f', '-name', '*[.cpp,.c,.h]', check : false).stdout().strip().split('\n') + protocol_headers + protocol_sources,
     include_directories : ['src', 'src/CZ'],
     dependencies : deps,
     soversion: VERSION_MAJOR,
@@ -107,6 +102,7 @@ cz_marco = library(
 # 'src/CZ'       -> <Marco/...>
 # 'src/CZ/Marco' -> <Roles/...>, <Nodes/...>, ...
 cz_marco_dep = declare_dependency(
+    sources : protocol_headers, # They must exist before what includes them is built
     dependencies: deps,
     include_directories : ['src', 'src/CZ', 'src/CZ/Marco'],
     link_with : cz_marco)
@@ -123,9 +119,6 @@ pkg.generate(
 # -------------- EXAMPLES --------------
 
 if get_option('build_examples')
-    # Only the examples use XDGKit
-    cz_xdgkit_dep = dependency('cz-xdgkit', fallback:['cz-xdgkit', 'cz_xdgkit_dep'])
-
     subdir('src/examples/cz-marco-toplevel')
 #    subdir('src/examples/cz-marco-toplevel-custom-csd')
     subdir('src/examples/cz-marco-subsurfaces')

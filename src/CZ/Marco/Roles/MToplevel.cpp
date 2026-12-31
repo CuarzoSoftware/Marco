@@ -7,7 +7,7 @@
 #include <CZ/Marco/Nodes/MShadowDecorations.h>
 #include <CZ/Marco/Roles/MPopup.h>
 #include <CZ/Marco/MApp.h>
-#include <CZ/Marco/Protocols/XdgActivation/xdg-activation-v1-client.h>
+#include <CZ/Marco/Protocols/xdg-activation-v1-client.h>
 #include <CZ/AK/AKApp.h>
 #include <CZ/Core/CZWeak.h>
 #include <CZ/Marco/MTheme.h>

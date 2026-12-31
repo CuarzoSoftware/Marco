@@ -1,7 +1,7 @@
 #ifndef MLVRBACKGROUNDMANAGER_H
 #define MLVRBACKGROUNDMANAGER_H
 
-#include <CZ/Marco/Protocols/LvrBackgroundBlur/lvr-background-blur-client.h>
+#include <CZ/Marco/Protocols/lvr-background-blur-client.h>
 #include <CZ/Marco/Marco.h>
 
 namespace CZ

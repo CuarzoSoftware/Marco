@@ -1,8 +1,8 @@
 #ifndef MWINDOWROLE_H
 #define MWINDOWROLE_H
 
-#include <CZ/Marco/Protocols/LvrInvisibleRegion/lvr-invisible-region-client.h>
-#include <CZ/Marco/Protocols/Viewporter/viewporter-client.h>
+#include <CZ/Marco/Protocols/lvr-invisible-region-client.h>
+#include <CZ/Marco/Protocols/viewporter-client.h>
 #include <CZ/AK/AKVibrancy.h>
 #include <CZ/Core/CZSignal.h>
 #include <CZ/Core/CZBorderRadius.h>

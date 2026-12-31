@@ -1,5 +1,5 @@
 #include <CZ/Marco/Protocols/TextInput/MTextInput.h>
-#include <CZ/Marco/Protocols/TextInput/text-input-unstable-v3-client.h>
+#include <CZ/Marco/Protocols/text-input-unstable-v3-client.h>
 #include <CZ/Marco/Protocols/Wayland/MWlKeyboard.h>
 #include <CZ/Marco/Roles/MSurface.h>
 #include <CZ/Marco/MApp.h>

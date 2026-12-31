@@ -2,7 +2,7 @@
 #define MLAYERSHELLPRIVATE_H
 
 #include <CZ/Marco/Roles/MLayerSurface.h>
-#include <CZ/Marco/Protocols/WlrLayerShell/wlr-layer-shell-unstable-v1-client.h>
+#include <CZ/Marco/Protocols/wlr-layer-shell-unstable-v1-client.h>
 #include <CZ/Marco/MScreen.h>
 #include <CZ/Core/CZWeak.h>
 

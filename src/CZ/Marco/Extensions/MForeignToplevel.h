@@ -4,7 +4,7 @@
 #include <functional>
 #include <CZ/Ream/Ream.h>
 #include <memory>
-#include <CZ/Marco/Protocols/WlrForeignToplevel/wlr-foreign-toplevel-management-unstable-v1-client.h>
+#include <CZ/Marco/Protocols/wlr-foreign-toplevel-management-unstable-v1-client.h>
 #include <CZ/skia/core/SkRect.h>
 #include <CZ/AK/AKObject.h>
 #include <CZ/Marco/Marco.h>

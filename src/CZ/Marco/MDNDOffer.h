@@ -5,6 +5,8 @@
 #include <CZ/Core/CZObject.h>
 #include <CZ/Core/CZBitset.h>
 #include <wayland-client-protocol.h>
+#include <filesystem>
+#include <functional>
 #include <memory>
 #include <string>
 #include <vector>
@@ -18,6 +20,14 @@
  * To be a valid drop target, call accept() with one of the mimeTypes() (and setActions()) when the
  * drag enters or moves. On drop, read the data with receive() and call finish() once it was all read. To read it
  * without blocking, after the signal returned, use finishLater().
+ *
+ * If they're files, readFilesLater() does it all (or readFiles(), if they're needed right away):
+ *
+ * @code
+ * window.onDNDDrop.subscribe(&window, [&](MDNDOffer &offer, const SkPoint &) {
+ *     offer.readFilesLater(true, [](std::vector<std::filesystem::path> files){ open(files); });
+ * });
+ * @endcode
  */
 class CZ::MDNDOffer final : public CZObject
 {
@@ -67,6 +77,26 @@ public:
      * @return A handle to release (reset) when the data was read or isn't wanted anymore: the drop is finished then.
      */
     std::shared_ptr<void> finishLater() noexcept;
+
+    /**
+     * @brief The local files offered (`text/uri-list`), waiting for them.
+     *
+     * It must not be a drag of this same app: it would wait for itself. It doesn't finish() the drop.
+     *
+     * @param timeoutMs How long to wait for the source at most.
+     * @param complete If it isn't nullptr, whether it sent all of them in time.
+     */
+    std::vector<std::filesystem::path> readFiles(UInt32 timeoutMs = 1000, bool *complete = nullptr) noexcept;
+
+    /**
+     * @brief Reads the local files offered (`text/uri-list`) in the background.
+     *
+     * @param drop In the drop signal: finishes the drop once they're read, and the offer can't be used anymore. False
+     *             while it's still being dragged (e.g. to show what would happen).
+     * @param done Called later, from the event loop, with the files (none if there weren't, or the source didn't send
+     *             them in 30 seconds). Whatever it uses may be gone by then: see CZWeak.
+     */
+    void readFilesLater(bool drop, std::function<void(std::vector<std::filesystem::path> files)> done) noexcept;
 
     /// The underlying wl_data_offer.
     wl_data_offer *offer() const noexcept { return m_offer; }

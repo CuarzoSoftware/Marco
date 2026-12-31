@@ -1,7 +1,7 @@
 #ifndef MPOPUPPRIVATE_H
 #define MPOPUPPRIVATE_H
 
-#include <CZ/Marco/Protocols/XdgShell/xdg-shell-client.h>
+#include <CZ/Marco/Protocols/xdg-shell-client.h>
 #include <CZ/Marco/Roles/MPopup.h>
 #include <CZ/AK/Nodes/AKNode.h>
 #include <CZ/Core/CZWeak.h>

@@ -1,6 +1,6 @@
 #include <CZ/Marco/Protocols/Tablet/MTablet.h>
-#include <CZ/Marco/Protocols/Tablet/tablet-v2-client.h>
-#include <CZ/Marco/Protocols/CursorShape/cursor-shape-v1-client.h>
+#include <CZ/Marco/Protocols/tablet-v2-client.h>
+#include <CZ/Marco/Protocols/cursor-shape-v1-client.h>
 #include <CZ/Marco/Protocols/Wayland/MWlPointer.h>
 #include <CZ/Marco/Private/MCursor.h>
 #include <CZ/Marco/Private/MPointerInput.h>
