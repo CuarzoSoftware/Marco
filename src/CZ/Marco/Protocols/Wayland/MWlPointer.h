@@ -39,7 +39,10 @@ struct MWlPointer
         .axis_stop = axis_stop,
         .axis_discrete = axis_discrete,
         .axis_value120 = axis_value120,
-        .axis_relative_direction = axis_relative_direction
+        .axis_relative_direction = axis_relative_direction,
+#ifdef WL_POINTER_WARP_SINCE_VERSION // Not in older versions of Wayland
+        .warp = nullptr, // Never sent: wl_seat is bound up to version 9
+#endif
     };
 };
 }
