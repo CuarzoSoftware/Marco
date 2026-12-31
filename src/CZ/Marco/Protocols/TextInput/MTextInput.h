@@ -10,8 +10,8 @@ namespace CZ
 /**
  * @brief Input methods (text-input-unstable-v3), e.g. to write in Japanese or the compositor's on-screen keyboard.
  *
- * All text fields (AKCoreTextEditor) work with them: the compositor is told about the one being edited, and what the
- * input method writes goes there (AKCoreTextEditor::applyInput()). Apps don't have to do anything.
+ * All text fields and web pages (see AKTextInputClient) work with them: the compositor is told about the one being edited,
+ * and what the input method writes goes there (AKTextInputClient::applyInput()). Apps don't have to do anything.
  */
 namespace MTextInput
 {

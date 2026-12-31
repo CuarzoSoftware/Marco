@@ -3,7 +3,8 @@
 #include <CZ/Marco/Protocols/Wayland/MWlKeyboard.h>
 #include <CZ/Marco/Roles/MSurface.h>
 #include <CZ/Marco/MApp.h>
-#include <CZ/AK/Nodes/AKCoreTextEditor.h>
+#include <CZ/AK/AKTextInputClient.h>
+#include <CZ/AK/Nodes/AKNode.h>
 #include <CZ/AK/AKApp.h>
 #include <CZ/AK/AKScene.h>
 #include <CZ/Core/CZWeak.h>
@@ -19,15 +20,15 @@ static zwp_text_input_v3 *s_textInput {};
 static wl_surface *s_surface {}; // The one it's in, told by the compositor
 
 // What the compositor knows
-static CZWeak<AKCoreTextEditor> s_editor;
-static AKCoreTextEditor::InputContext s_context;
+static CZWeak<AKNode> s_node; // An AKTextInputClient
+static AKTextInputClient::InputContext s_context;
 static SkIRect s_caret {};
 static UInt32 s_hints {}, s_purpose {}, s_compositionsEnded {};
 static bool s_enabled { false };
 
-static AKCoreTextEditor::InputEdit s_pending;
+static AKTextInputClient::InputEdit s_pending;
 
-static AKCoreTextEditor *EditorFor(const wl_surface *surface) noexcept
+static AKTextInputClient *ClientFor(const wl_surface *surface) noexcept
 {
     auto app { AKApp::Get() };
     AKScene *scene { app ? app->keyboard().focus() : nullptr };
@@ -37,8 +38,26 @@ static AKCoreTextEditor *EditorFor(const wl_surface *surface) noexcept
     if (!surface || !window || window->wlSurface() != surface || MWlKeyboard::KeysTaken())
         return nullptr;
 
-    auto *editor { dynamic_cast<AKCoreTextEditor*>(scene->keyboardFocus()) };
-    return editor && editor->editing() ? editor : nullptr;
+    auto *client { dynamic_cast<AKTextInputClient*>(scene->keyboardFocus()) };
+    return client && client->editing() ? client : nullptr;
+}
+
+static UInt32 PurposeOf(const AKTextInputClient &client) noexcept
+{
+    using enum AKTextInputClient::InputPurpose;
+
+    switch (client.inputPurpose())
+    {
+    case Digits:   return ZWP_TEXT_INPUT_V3_CONTENT_PURPOSE_DIGITS;
+    case Number:   return ZWP_TEXT_INPUT_V3_CONTENT_PURPOSE_NUMBER;
+    case Phone:    return ZWP_TEXT_INPUT_V3_CONTENT_PURPOSE_PHONE;
+    case URL:      return ZWP_TEXT_INPUT_V3_CONTENT_PURPOSE_URL;
+    case Email:    return ZWP_TEXT_INPUT_V3_CONTENT_PURPOSE_EMAIL;
+    case Password: return ZWP_TEXT_INPUT_V3_CONTENT_PURPOSE_PASSWORD;
+    case Normal:   break;
+    }
+
+    return ZWP_TEXT_INPUT_V3_CONTENT_PURPOSE_NORMAL;
 }
 
 static void Disable() noexcept
@@ -49,58 +68,69 @@ static void Disable() noexcept
     s_enabled = false;
 
     // The input method forgets it
-    if (s_editor)
-        s_editor->endComposition();
+    if (auto *client { dynamic_cast<AKTextInputClient*>(s_node.get()) })
+        client->endComposition();
 
-    s_editor.reset();
+    s_node.reset();
     zwp_text_input_v3_disable(s_textInput);
     zwp_text_input_v3_commit(s_textInput);
 }
 
+// Whether it's the one the compositor knows
+static bool IsCurrent(const AKTextInputClient *client) noexcept
+{
+    return client && s_node && dynamic_cast<AKTextInputClient*>(s_node.get()) == client && client->compositionsEnded() == s_compositionsEnded;
+}
+
 static void SyncState(bool inputMethodCause) noexcept
 {
-    AKCoreTextEditor *editor { EditorFor(s_surface) };
+    AKTextInputClient *client { ClientFor(s_surface) };
 
     // Another field, or the text being composed was left by something else (e.g. a click): it starts again
-    if (s_enabled && (s_editor != editor || !editor || editor->compositionsEnded() != s_compositionsEnded))
+    if (s_enabled && !IsCurrent(client))
         Disable();
 
-    if (!editor)
+    if (!client)
         return;
 
+    const bool password { client->passwordMode() };
     UInt32 hints { ZWP_TEXT_INPUT_V3_CONTENT_HINT_NONE };
 
-    if (editor->multiline())
+    if (client->multiline())
         hints |= ZWP_TEXT_INPUT_V3_CONTENT_HINT_MULTILINE;
 
-    if (editor->passwordMode())
+    if (password)
         hints |= ZWP_TEXT_INPUT_V3_CONTENT_HINT_HIDDEN_TEXT | ZWP_TEXT_INPUT_V3_CONTENT_HINT_SENSITIVE_DATA;
 
-    const UInt32 purpose { editor->passwordMode() ? ZWP_TEXT_INPUT_V3_CONTENT_PURPOSE_PASSWORD : ZWP_TEXT_INPUT_V3_CONTENT_PURPOSE_NORMAL };
+    const UInt32 purpose { PurposeOf(*client) };
+
+    // A web page is a single client for all its fields: this is another one, so nothing of the previous one is kept
+    if (s_enabled && (hints != s_hints || purpose != s_purpose))
+        Disable();
 
     // Passwords aren't told
-    const auto context { editor->passwordMode() ? AKCoreTextEditor::InputContext {} : editor->inputContext(MaxText) };
-    const SkIRect caret { editor->caretWorldRect().roundOut() };
+    const auto context { password ? AKTextInputClient::InputContext {} : client->inputContext(MaxText) };
+    const SkIRect caret { client->caretWorldRect().roundOut() };
     const bool enable { !s_enabled };
 
     if (enable)
     {
         s_enabled = true;
-        s_editor.reset(editor);
-        s_compositionsEnded = editor->compositionsEnded();
+        s_node.reset(AKApp::Get()->keyboard().focus()->keyboardFocus());
+        s_compositionsEnded = client->compositionsEnded();
         zwp_text_input_v3_enable(s_textInput);
     }
-    else if (context == s_context && caret == s_caret && hints == s_hints && purpose == s_purpose)
+    else if (context == s_context && caret == s_caret)
         return;
 
-    if (!editor->passwordMode() && (enable || context != s_context))
+    if (!password && (enable || context != s_context))
     {
         zwp_text_input_v3_set_surrounding_text(s_textInput, context.text.c_str(), Int32(context.caret), Int32(context.anchor));
-        zwp_text_input_v3_set_text_change_cause(s_textInput,
-            inputMethodCause ? ZWP_TEXT_INPUT_V3_CHANGE_CAUSE_INPUT_METHOD : ZWP_TEXT_INPUT_V3_CHANGE_CAUSE_OTHER);
+        zwp_text_input_v3_set_text_change_cause(s_textInput, inputMethodCause || client->changedByInput() ?
+            ZWP_TEXT_INPUT_V3_CHANGE_CAUSE_INPUT_METHOD : ZWP_TEXT_INPUT_V3_CHANGE_CAUSE_OTHER);
     }
 
-    if (enable || hints != s_hints || purpose != s_purpose)
+    if (enable)
         zwp_text_input_v3_set_content_type(s_textInput, hints, purpose);
 
     if (enable || caret != s_caret)
@@ -117,7 +147,7 @@ static void Enter(void *, zwp_text_input_v3 *, wl_surface *surface)
 {
     // Everything has to be told again
     s_enabled = false;
-    s_editor.reset();
+    s_node.reset();
     s_surface = surface;
 }
 
@@ -152,12 +182,12 @@ static void Done(void *, zwp_text_input_v3 *, UInt32)
     s_pending = {};
 
     // For the field the compositor knows of, if it's still the one being edited
-    AKCoreTextEditor *editor { EditorFor(s_surface) };
+    AKTextInputClient *client { ClientFor(s_surface) };
 
-    if (!s_enabled || !editor || s_editor != editor || editor->compositionsEnded() != s_compositionsEnded)
+    if (!s_enabled || !IsCurrent(client))
         return;
 
-    editor->applyInput(edit);
+    client->applyInput(edit);
     SyncState(true);
 }
 
